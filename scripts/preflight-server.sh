@@ -72,6 +72,14 @@ else
 fi
 
 echo
+echo "=== MONGODB DATABASE TOOLS (BACKUP PREREQUISITE) ==="
+if command -v mongodump >/dev/null 2>&1; then
+  mongodump --version 2>&1 | sed -n '1p'
+else
+  echo "MONGODUMP=missing (upgrade installer akan berhenti sebelum mengubah file produksi)"
+fi
+
+echo
 echo "=== SYSTEMD STATUS ==="
 for service in mongod genieacs-cwmp genieacs-nbi genieacs-fs genieacs-ui; do
   printf '%-18s' "$service"
