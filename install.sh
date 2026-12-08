@@ -431,6 +431,12 @@ upgrade_existing_server() {
     done
     if [[ -f /opt/genieacs/genieacs.env ]]; then cp -a /opt/genieacs/genieacs.env "$backup_dir/genieacs.env"; fi
     if [[ -f /etc/systemd/system/genieacs-whatsapp.service ]]; then cp -a /etc/systemd/system/genieacs-whatsapp.service "$backup_dir/genieacs-whatsapp.service"; fi
+    for rel in whatsapp-bot.mjs waLidStore.mjs package.json; do
+        if [[ -f "/opt/genieacs-agent/$rel" ]]; then
+            mkdir -p "$backup_dir/agent"
+            cp -a "/opt/genieacs-agent/$rel" "$backup_dir/agent/$rel"
+        fi
+    done
     log_success "Backup privat dibuat di: $backup_dir"
 
     # 3. Salin file router native integrated-api.js
