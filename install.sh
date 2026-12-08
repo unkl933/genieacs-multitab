@@ -468,6 +468,7 @@ upgrade_existing_server() {
     log_info "Menyiapkan worker WhatsApp Bot di /opt/genieacs-agent..."
     mkdir -p /opt/genieacs-agent
     cp -f "${FILES_DIR}/whatsapp/whatsapp-bot.mjs" /opt/genieacs-agent/whatsapp-bot.mjs
+    cp -f "${FILES_DIR}/whatsapp/waLidStore.mjs" /opt/genieacs-agent/waLidStore.mjs
     cp -f "${FILES_DIR}/whatsapp/package.json" /opt/genieacs-agent/package.json
     chmod 755 /opt/genieacs-agent/whatsapp-bot.mjs
 
