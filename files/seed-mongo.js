@@ -68,7 +68,7 @@ async function seedMongo(mongoUrl, gDir) {
     let vpCount = 0;
     let vpSkipped = 0;
     for (const vp of seed.virtualParameters) {
-      await db.collection('virtualParameters').updateOne(
+      const result = await db.collection('virtualParameters').updateOne(
         { _id: vp._id },
         { $setOnInsert: vp },
         { upsert: true }
@@ -84,7 +84,7 @@ async function seedMongo(mongoUrl, gDir) {
     let pCount = 0;
     let pSkipped = 0;
     for (const p of seed.presets) {
-      await db.collection('presets').updateOne(
+      const result = await db.collection('presets').updateOne(
         { _id: p._id },
         { $setOnInsert: p },
         { upsert: true }
@@ -100,7 +100,7 @@ async function seedMongo(mongoUrl, gDir) {
     let prCount = 0;
     let prSkipped = 0;
     for (const pr of seed.provisions) {
-      await db.collection('provisions').updateOne(
+      const result = await db.collection('provisions').updateOne(
         { _id: pr._id },
         { $setOnInsert: pr },
         { upsert: true }
@@ -116,7 +116,7 @@ async function seedMongo(mongoUrl, gDir) {
     let cCount = 0;
     let cSkipped = 0;
     for (const c of seed.configs) {
-      await db.collection('config').updateOne(
+      const result = await db.collection('config').updateOne(
         { _id: c._id },
         { $setOnInsert: c },
         { upsert: true }
