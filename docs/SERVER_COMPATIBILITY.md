@@ -70,7 +70,7 @@ The existing upgrade installer is not approved for production use until its file
 - Made the UI patcher strict for GenieACS 1.2.16, exact single-anchor only, backup-first, atomic, and dry-run by default. It no longer uses the fallback insertion point.
 - Changed MongoDB seeding to insert missing documents only. Existing VirtualParameters, Presets, Provisions, and UI config documents are not overwritten.
 - Removed the hardcoded `genie:genie` MongoDB fallback and stopped passing the MongoDB URI as a process argument.
-- Added GenieACS UI-session and role-permission checks to map/ODP read-write endpoints, bot configuration, WhatsApp administration, voice-assistant commands, and logo uploads. Checks use the native `ctx.state.authorizer.hasAccess(resource, level)` permission model (read level 1, write level 3).
+- Added GenieACS UI-session and role-permission checks to map/ODP read-write endpoints, bot configuration, WhatsApp administration, voice-assistant commands, and logo uploads. Checks use the native `ctx.state.authorizer.hasAccess(resource, level)` permission model (read level 2, write level 3).
 - Redacted Telegram and Gemini credentials from bot-config GET responses. Empty secret fields no longer erase stored values.
 - Added a private bearer token for the WhatsApp-to-agent API. The installer generates it in the protected GenieACS environment file without printing it.
 - Added the missing `waLidStore.mjs` module required by the WhatsApp worker and ensured the installer copies it.
