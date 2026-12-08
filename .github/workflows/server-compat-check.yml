@@ -54,6 +54,7 @@ jobs:
           ! grep -q '081947215703' files/integrated-api.js
           ! grep -q 'mywifi_token\|X-Customer-Token' files/public/mywifi.html
           grep -q 'mongodump --config=' install.sh
+          grep -q 'command -v mongorestore' scripts/preflight-server.sh
           grep -q 'manifest.tsv' install.sh
           grep -q 'service-state' install.sh
           grep -q 'directories.tsv' install.sh
