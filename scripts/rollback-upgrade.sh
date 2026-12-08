@@ -33,7 +33,7 @@ case "$g_dir" in
   /usr/lib/node_modules/genieacs|/usr/local/lib/node_modules/genieacs|/opt/genieacs) ;;
   *) echo "Direktori GenieACS di luar allowlist. Tidak ada perubahan." >&2; exit 1 ;;
 esac
-[[ -d "$g_dir" && ! -L "$g_dir" && -d "$g_dir/public" && -f "$g_dir/bin/genieacs-ui" ]] || {
+[[ -d "$g_dir" && ! -L "$g_dir" && -d "$g_dir/public" && ! -L "$g_dir/public" && -d "$g_dir/bin" && ! -L "$g_dir/bin" && -f "$g_dir/bin/genieacs-ui" ]] || {
   echo "Direktori GenieACS pada metadata tidak valid. Tidak ada perubahan." >&2
   exit 1
 }
@@ -135,6 +135,7 @@ restore_directory_state() {
       echo "[REMOVE DIR] $target (sudah tidak ada)"
     fi
   else
+    [[ ! -L "$target" ]] || { echo "Menolak direktori target berupa symlink: $target" >&2; return 1; }
     local uid gid mode
     IFS='|' read -r _ uid gid mode <<< "$state"
     mkdir -p "$target"
