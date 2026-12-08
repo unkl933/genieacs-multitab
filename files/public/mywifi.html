@@ -718,14 +718,10 @@
       return isProxy ? `/bot-proxy${path}` : path;
     }
 
-    async function apiRequest(path, method = 'GET', data = null, token = null) {
+    async function apiRequest(path, method = 'GET', data = null) {
       const url = resolveApiUrl(path);
       const headers = { 'Content-Type': 'application/json' };
-      const authToken = token || localStorage.getItem('mywifi_token');
-      if (authToken) {
-        headers['X-Customer-Token'] = authToken;
-      }
-      const opts = { method, headers };
+      const opts = { method, headers, credentials: 'same-origin' };
       if (data && (method === 'POST' || method === 'PUT')) {
         opts.body = JSON.stringify(data);
       }
@@ -847,8 +843,7 @@
       try {
         const res = await apiRequest('/api/customer/request_otp', 'POST', { phone });
         if (res.success) {
-          if (res.otp_required === false && res.token) {
-            localStorage.setItem('mywifi_token', res.token);
+          if (res.otp_required === false) {
             viewLogin.style.display = 'none';
             viewOtp.style.display = 'none';
             loadDashboard();
@@ -924,8 +919,7 @@
 
       try {
         const res = await apiRequest('/api/customer/verify_otp', 'POST', { phone: currentPhone, otp });
-        if (res.success && res.token) {
-          localStorage.setItem('mywifi_token', res.token);
+        if (res.success) {
           viewOtp.style.display = 'none';
           loadDashboard();
         } else {
@@ -993,7 +987,6 @@
           viewOtp.style.display = 'none';
           viewDashboard.style.display = 'block';
         } else {
-          localStorage.removeItem('mywifi_token');
           viewDashboard.style.display = 'none';
           viewLogin.style.display = 'block';
           if (res.error) showAlert(loginAlert, res.error);
@@ -1179,7 +1172,6 @@
     btnLogout.addEventListener('click', async () => {
       if (confirm('Apakah Anda yakin ingin keluar dari Portal Mandiri WiFi?')) {
         await apiRequest('/api/customer/logout', 'POST').catch(() => {});
-        localStorage.removeItem('mywifi_token');
         viewDashboard.style.display = 'none';
         viewLogin.style.display = 'block';
         inputPhone.value = '';
@@ -1189,9 +1181,7 @@
 
     // AUTO LOGIN ON PAGE LOAD
     checkAuthConfig();
-    if (localStorage.getItem('mywifi_token')) {
-      loadDashboard();
-    }
+    loadDashboard();
   </script>
 
   <script>
