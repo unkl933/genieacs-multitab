@@ -56,6 +56,14 @@ jobs:
           grep -q 'mongodump --config=' install.sh
           grep -q 'command -v mongorestore' scripts/preflight-server.sh
           grep -q 'manifest.tsv' install.sh
+          grep -q 'trap .on_upgrade_error.*ERR' install.sh
+          grep -q "trap 'on_upgrade_error 130' INT" install.sh
+          grep -q 'Target file/directory berupa symlink' install.sh
+          grep -q 'Mode --fresh dinonaktifkan' install.sh
+          grep -q 'UPGRADE_MUTATION_STARTED=1' install.sh
+          grep -q 'GENIEACS_ROLLBACK_CONFIRM=ROLLBACK' install.sh
+          grep -q 'genieacs-ui.server-compat.tmp' install.sh
+          grep -q 'genieacs-ui.server-compat.tmp' scripts/rollback-upgrade.sh
           grep -q 'service-state' install.sh
           grep -q 'directories.tsv' install.sh
           grep -q 'mongorestore --config=.*--dryRun' install.sh
@@ -69,6 +77,8 @@ jobs:
           grep -q 'systemctl stop genieacs-ui.service' scripts/rollback-upgrade.sh
           grep -q 'Validasi seluruh manifest' scripts/rollback-upgrade.sh
           grep -q 'Key manifest duplikat' scripts/rollback-upgrade.sh
+          grep -q 'GENIEACS_ROLLBACK_CONFIRM' scripts/rollback-upgrade.sh
+          grep -q 'masked) systemctl mask' scripts/rollback-upgrade.sh
           grep -q 'directories.tsv' scripts/rollback-upgrade.sh
           grep -q 'agent-root' scripts/rollback-upgrade.sh
           grep -q 'ui-dropin-dir' scripts/rollback-upgrade.sh
