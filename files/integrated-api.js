@@ -83,6 +83,25 @@ function requireUiAuthentication(ctx) {
   return true;
 }
 
+function requireAgentToken(ctx) {
+  const expected = process.env.GENIEACS_AGENT_API_TOKEN || '';
+  if (!expected) {
+    ctx.status = 503;
+    ctx.body = { ok: false, error: 'Token internal agent belum dikonfigurasi.' };
+    return false;
+  }
+  const authorization = String(ctx.get('authorization') || '');
+  const supplied = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+  const expectedBuffer = Buffer.from(expected);
+  const suppliedBuffer = Buffer.from(supplied);
+  if (expectedBuffer.length !== suppliedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, suppliedBuffer)) {
+    ctx.status = 401;
+    ctx.body = { ok: false, error: 'Autentikasi internal agent gagal.' };
+    return false;
+  }
+  return true;
+}
+
 // ==================== 1. VOICE & STATIC PAGES ROUTER ====================
 
 // ==================== 1. ULTRA-LIGHTWEIGHT VOICE & TTS ENGINE (BILLING-RTRW METHOD) ====================
@@ -299,6 +318,7 @@ router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/
 
 // POST /api/voice-assistant/ask - Endpoint Voice AI Assistant (Kompatibel 100% Billing RTRW)
 router.post(['/api/voice-assistant/ask', '/bot-proxy/api/voice-assistant/ask'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const reqBody = ctx.request.body || {};
   const rawMessage = String(reqBody.message || reqBody.text || '').trim();
   if (!rawMessage) {
@@ -309,7 +329,7 @@ router.post(['/api/voice-assistant/ask', '/bot-proxy/api/voice-assistant/ask'], 
 
   const res = await handleAgentCommand({
     text: rawMessage,
-    isAdmin: false, // Privilege flags from browser requests are never trusted.
+    isAdmin: true, // Only an authenticated GenieACS UI session can invoke this route.
     sender: reqBody.sender || 'voice_assistant_user'
   });
 
@@ -2102,6 +2122,7 @@ router.post(['/api/upload-logo', '/bot-proxy/api/upload-logo'], async ctx => {
 
 // POST /api/agent_command
 router.post(['/api/agent_command', '/bot-proxy/api/agent_command'], async ctx => {
+  if (!requireAgentToken(ctx)) return;
   const reqBody = ctx.request.body || {};
   const res = await handleAgentCommand(reqBody);
   const replyText = res?.reply || res?.text || '';
