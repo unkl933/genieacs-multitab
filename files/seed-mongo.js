@@ -130,7 +130,8 @@ async function seedMongo(mongoUrl, gDir) {
   await db.collection('odps').createIndex({ _id: 1 });
   await db.collection('device_locations').createIndex({ _id: 1 });
   await db.collection('customer_sessions').createIndex({ _id: 1 });
-  await db.collection('customer_sessions').createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 });
+  await db.collection('customer_sessions').createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
+  await db.collection('customer_otps').createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   console.log('[Seed] Index database ODP, Pelanggan, dan Sesi berhasil disiapkan.');
 
   await client.close();
