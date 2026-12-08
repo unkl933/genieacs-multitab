@@ -143,7 +143,7 @@ grep -qx 'pre-existing-ui-backup' "$g_dir/bin/genieacs-ui.server-compat.bak"
 test ! -e "$g_dir/bin/genieacs-ui.server-compat.tmp"
 test ! -e "$sandbox/opt/genieacs-agent"
 test ! -e "$sandbox/etc/systemd/system/genieacs-ui.service.d"
-grep -q '^KEEP_ME=original "$sandbox/opt/genieacs/genieacs.env"
+grep -q '^KEEP_ME=original$' "$sandbox/opt/genieacs/genieacs.env"
 ! grep -q 'test-pass' "$tmp/install-early.out"
 ! grep -q 'test-pass' "$tmp/install.out"
 
