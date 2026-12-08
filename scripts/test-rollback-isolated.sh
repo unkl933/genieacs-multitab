@@ -40,7 +40,7 @@ export PATH="$tmp/fakebin:$PATH"
 backup="$root/var/backups/genieacs-allinone-test"
 mkdir -p "$backup"/{agent,genieacs-ui.service.d}
 printf 'GENIEACS_DIR=%s\n' "$root/usr/lib/node_modules/genieacs" > "$backup/metadata"
-: > "$backup/genieacs.archive.gz"
+printf 'fixture-only-archive-bytes\n' > "$backup/genieacs.archive.gz"
 printf 'whatsapp_enabled=disabled\nwhatsapp_active=inactive\nui_active=inactive\n' > "$backup/service-state"
 printf 'PRESENT|agent-root|0|0|750\nABSENT|ui-dropin-dir|||\n' > "$backup/directories.tsv"
 
