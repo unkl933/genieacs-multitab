@@ -418,7 +418,8 @@ upgrade_existing_server() {
     fi
 
     # Backup semua file yang akan disentuh, termasuk environment rahasia dan service.
-    local backup_dir="/var/backups/genieacs-allinone-$(date +%Y%m%d-%H%M%S)"
+    local backup_dir
+    backup_dir=$(mktemp -d "/var/backups/genieacs-allinone-$(date +%Y%m%d-%H%M%S)-XXXXXX")
     umask 077
     mkdir -p "$backup_dir"
     chmod 700 "$backup_dir"
@@ -471,23 +472,120 @@ upgrade_existing_server() {
     chmod 755 /opt/genieacs-agent/whatsapp-bot.mjs
 
     log_info "Memasang dependensi WhatsApp Bot (Baileys, Pino, QR)..."
-    (cd /opt/genieacs-agent && npm install --production 2>/dev/null || npm install @whiskeysockets/baileys pino qrcode qrcode-terminal --ignore-scripts --no-audit --no-fund 2>/dev/null || true)
+    (cd /opt/genieacs-agent && npm install --omit=dev --no-audit --no-fund) || log_error "Gagal memasang dependensi WhatsApp. Service tidak akan diaktifkan."
 
     # Buat token internal acak tanpa menampilkan atau memasukkan nilainya ke argumen proses.
     local genieacs_env="/opt/genieacs/genieacs.env"
     if [[ ! -f "$genieacs_env" ]]; then
         log_error "File environment GenieACS tidak ditemukan: $genieacs_env"
     fi
-    if ! grep -q '^GENIEACS_AGENT_API_TOKEN=' "$genieacs_env"; then
+    # Worker WhatsApp tidak memerlukan hak root; pastikan akun layanannya tersedia.
+    if ! id genieacs >/dev/null 2>&1; then
+        log_error "User sistem 'genieacs' tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
+    fi
+    if grep -q '^GENIEACS_AGENT_API_TOKEN=
+    chown -R genieacs:genieacs /opt/genieacs-agent
+    chmod 750 /opt/genieacs-agent
+    find /opt/genieacs-agent -type d -exec chmod 750 {} \;
+    find /opt/genieacs-agent -type f -exec chmod 640 {} \;
+    chmod 750 /opt/genieacs-agent/whatsapp-bot.mjs
+
+    # Pasang service systemd WhatsApp
+    cp -f "${FILES_DIR}/systemd/genieacs-whatsapp.service" /etc/systemd/system/genieacs-whatsapp.service
+    systemctl daemon-reload
+    systemctl enable --now genieacs-whatsapp.service || log_error "WhatsApp service gagal diaktifkan; periksa journalctl -u genieacs-whatsapp."
+    log_success "WhatsApp service berhasil diaktifkan."
+
+    # 7. Pasang CLI Helper set-bot (jika file tersedia)
+    if [[ -f "${FILES_DIR}/set-bot.py" ]]; then
+        log_info "Memasang tool CLI 'set-bot' di /usr/local/bin/set-bot..."
+        cp -f "${FILES_DIR}/set-bot.py" /opt/genieacs-agent/set-bot.py
+        chmod +x /opt/genieacs-agent/set-bot.py
+        ln -sf /opt/genieacs-agent/set-bot.py /usr/local/bin/set-bot
+        log_success "CLI helper 'set-bot' aktif (Ketik 'set-bot' di terminal untuk setting bot)."
+    fi
+
+    # 8. Service legacy tidak dihentikan otomatis; verifikasi konflik port secara manual bila diperlukan.
+
+    # 9. Seed Database MongoDB (39 VirtualParameters, Presets, Provisions, ODP)
+    log_info "Mengimpor 39 VirtualParameters, Presets, dan struktur ODP..."
+    local mongo_conn=""
+    if [[ -f /opt/genieacs/genieacs.env ]]; then
+        mongo_conn=$(grep "^GENIEACS_MONGODB_CONNECTION_URL=" /opt/genieacs/genieacs.env 2>/dev/null | cut -d'=' -f2- || true)
+    fi
+    GENIEACS_MONGODB_CONNECTION_URL="${mongo_conn}" node "${FILES_DIR}/seed-mongo.js" "" "${g_dir}" || log_warn "Seeding database dilewati (dokumen yang sudah ada tidak ditimpa)."
+
+    # Update otomatis dari UI dinonaktifkan; repo tidak disalin ke /opt dan git safe.directory tidak diubah.
+
+    # 10. Restart UI service (skip jika dipanggil dari Web UI updater yang menjadwalkan restart asinkron)
+    if [[ "${SKIP_UI_RESTART:-0}" != "1" ]]; then
+        log_info "Merestart layanan genieacs-ui..."
+        systemctl restart genieacs-ui
+        sleep 2
+    fi
+
+    # 11. Healthcheck Verifikasi
+    log_info "Melakukan verifikasi status layanan..."
+    local ip
+    ip=$(get_server_ip)
+
+    if systemctl is-active genieacs-ui &>/dev/null; then
+        log_success "genieacs-ui: ACTIVE"
+    else
+        log_warn "genieacs-ui status belum aktif, silakan periksa: journalctl -u genieacs-ui -n 20"
+    fi
+
+    echo -e "\n${BOLD}${GREEN}================================================================${NC}"
+    echo -e "${BOLD}${GREEN}       🎉 INSTALASI / UPGRADE ALL-IN-ONE BERHASIL 100%!        ${NC}"
+    echo -e "${BOLD}${GREEN}================================================================${NC}"
+    echo -e "Akses seluruh layanan GenieACS All-in-One pada Port Tunggal (3000):"
+    echo -e "  • ${BOLD}GenieACS Web UI${NC}     : http://${ip}:3000"
+    echo -e "  • ${BOLD}Bot AI & WA Panel${NC}   : http://${ip}:3000/bot"
+    echo -e "  • ${BOLD}Peta ODP & Klien${NC}    : http://${ip}:3000/peta"
+    echo -e "  • ${BOLD}Portal Mandiri Klien${NC} : http://${ip}:3000/mywifi"
+    echo -e "  • ${BOLD}Halaman Donasi${NC}      : http://${ip}:3000/donasi"
+    echo -e "  • ${BOLD}Status Bot WhatsApp${NC} : http://${ip}:3000/api/whatsapp/status"
+    echo -e "  • ${BOLD}CLI Terminal Helper${NC} : Ketik '${YELLOW}set-bot${NC}' untuk set token Telegram"
+    echo -e "${BOLD}${GREEN}================================================================${NC}\n"
+}
+
+# ==============================================================================
+#  ENTRY POINT
+# ==============================================================================
+check_root
+
+if [[ "$1" == "--fresh" || "$1" == "-f" ]]; then
+    install_fresh_server
+elif [[ "$1" == "--upgrade" || "$1" == "-u" ]]; then
+    upgrade_existing_server
+else
+    clear 2>/dev/null || true
+    echo -e "${BOLD}${CYAN}================================================================${NC}"
+    echo -e "${BOLD}${CYAN}      INSTALLER GENIEACS ALL-IN-ONE (PORT 3000 TERPADU)        ${NC}"
+    echo -e "${BOLD}${CYAN}             ALIJAYA NET - AUTO INSTALL & UPGRADE              ${NC}"
+    echo -e "${BOLD}${CYAN}================================================================${NC}"
+    echo -e "Pilih mode instalasi yang sesuai dengan server Anda:"
+    echo -e "  ${BOLD}1)${NC} ${GREEN}Fresh Server${NC}   : Install dari awal (Server Baru/Kosong OS Ubuntu/Debian/Armbian STB)"
+    echo -e "  ${BOLD}2)${NC} ${YELLOW}Upgrade Server${NC} : Sudah ada GenieACS standard (Tinggal pasang modul)"
+    echo -e "  ${BOLD}3)${NC} Keluar"
+    echo -e "${BOLD}${CYAN}================================================================${NC}"
+    read -rp "Masukkan pilihan [1-3]: " choice
+
+    case "$choice" in
+        1) install_fresh_server ;;
+        2) upgrade_existing_server ;;
+        3) echo "Dibatalkan."; exit 0 ;;
+        *) echo -e "${RED}Pilihan tidak valid!${NC}"; exit 1 ;;
+    esac
+fi
+ "$genieacs_env"; then
+        sed -i '/^GENIEACS_AGENT_API_TOKEN=$/d' "$genieacs_env"
+    fi
+    if ! grep -q '^GENIEACS_AGENT_API_TOKEN=.' "$genieacs_env"; then
         printf '\nGENIEACS_AGENT_API_TOKEN=%s\n' "$(openssl rand -hex 32)" >> "$genieacs_env"
     fi
     chmod 600 "$genieacs_env"
     chown genieacs:genieacs "$genieacs_env"
-
-    # Worker WhatsApp tidak memerlukan hak root; berikan akses tulis hanya ke direktori agent.
-    if ! id genieacs >/dev/null 2>&1; then
-        log_error "User sistem 'genieacs' tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
-    fi
     chown -R genieacs:genieacs /opt/genieacs-agent
     chmod 750 /opt/genieacs-agent
     find /opt/genieacs-agent -type d -exec chmod 750 {} \;
