@@ -17,7 +17,7 @@ chmod 755 "$g_dir/bin/genieacs-ui"
 printf 'old-integrated-api\n' > "$g_dir/integrated-api.js"
 for f in app.js app.css bot.html peta.html mywifi.html donasi.html voice.html; do printf 'old-%s\n' "$f" > "$g_dir/public/$f"; done
 printf 'pre-existing-ui-backup\n' > "$g_dir/bin/genieacs-ui.server-compat.bak"
-printf 'GENIEACS_MONGODB_CONNECTION_URL=mongodb://test-user:test-pass@127.0.0.1:27017/genieacs?authSource=admin\nKEEP_ME=original\n' > "$sandbox/opt/genieacs/genieacs.env"
+printf 'KEEP_ME=original\n' > "$sandbox/opt/genieacs/genieacs.env"
 chmod 600 "$sandbox/opt/genieacs/genieacs.env"
 # Rewrite only the disposable copies; placeholder order prevents prefix collisions.
 rewrite_paths() {
@@ -54,7 +54,15 @@ exec "$REAL_NODE" "$@"
 FAKE
 cat > "$fakebin/mongodump" <<'FAKE'
 #!/usr/bin/env bash
-for arg in "$@"; do case "$arg" in --archive=*) printf 'isolated-test-archive\n' > "${arg#--archive=}";; esac; done
+config=""
+for arg in "$@"; do
+  case "$arg" in
+    --config=*) config="${arg#--config=}" ;;
+    --archive=*) printf 'isolated-test-archive\\n' > "${arg#--archive=}" ;;
+  esac
+done
+# Fixture has no MongoDB URI; verify the documented GenieACS 1.2.16 default.
+grep -Fq 'mongodb://127.0.0.1/genieacs' "$config" || exit 44
 FAKE
 cat > "$fakebin/mongorestore" <<'FAKE'
 #!/usr/bin/env bash
@@ -144,8 +152,8 @@ test ! -e "$g_dir/bin/genieacs-ui.server-compat.tmp"
 test ! -e "$sandbox/opt/genieacs-agent"
 test ! -e "$sandbox/etc/systemd/system/genieacs-ui.service.d"
 grep -q '^KEEP_ME=original$' "$sandbox/opt/genieacs/genieacs.env"
-! grep -q 'test-pass' "$tmp/install-early.out"
-! grep -q 'test-pass' "$tmp/install.out"
+! grep -q 'mongodb://' "$tmp/install-early.out"
+! grep -q 'mongodb://' "$tmp/install.out"
 
 # Both private backups remain, but temporary credential configs are removed.
 backup_count="$(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*' | wc -l)"
@@ -181,7 +189,7 @@ test "$(stat -c '%a' "$sandbox/opt/genieacs-agent/whatsapp.env")" = 600
 grep -q 'enable genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
 grep -q 'restart genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
 grep -q 'restart genieacs-ui' "$SYSTEMCTL_LOG"
-! grep -q 'test-pass' "$tmp/install-success.out"
+! grep -q 'mongodb://' "$tmp/install-success.out"
 
 # Three backups should remain for operator review; no temporary URI config remains.
 backup_count="$(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*' | wc -l)"
