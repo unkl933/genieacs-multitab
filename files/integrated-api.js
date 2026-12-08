@@ -255,6 +255,7 @@ async function generateGoogleTtsSpeech(text) {
 
 // ENDPOINTS VOICE AI ASSISTANT & TTS STREAMING
 router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/api/voice/tts', '/bot-proxy/api/voice/tts', '/tts', '/voice/tts'], async ctx => {
+  if (!requireUiPermission(ctx, 'config', 1)) return;
   let rawText = '';
   let voice = 'google-id';
 
@@ -272,6 +273,11 @@ router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/
     return;
   }
 
+  if (rawText.length > 5000) {
+    ctx.status = 413;
+    ctx.body = 'Text input terlalu panjang.';
+    return;
+  }
   const clean = cleanTextForSpeech(rawText);
 
   // Opsi Default / Google ID (Super Ringan, 0.2s, In-Memory Buffer)
@@ -280,8 +286,7 @@ router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/
       const audioBuf = await generateGoogleTtsSpeech(clean);
       if (audioBuf && audioBuf.length > 0) {
         ctx.type = 'audio/mpeg';
-        ctx.set('Access-Control-Allow-Origin', '*');
-        ctx.set('Cache-Control', 'public, max-age=86400');
+          ctx.set('Cache-Control', 'public, max-age=86400');
         ctx.body = audioBuf;
         return;
       }
@@ -300,11 +305,9 @@ router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/
 
   try {
     fs.writeFileSync(txtFile, clean, 'utf8');
-    const { exec } = require('child_process');
-    const cmd = `/usr/local/bin/edge-tts --voice "${edgeVoice}" -f "${txtFile}" --write-media "${mp3File}"`;
-    
+    const { execFile } = require('child_process');
     await new Promise((resolve, reject) => {
-      exec(cmd, { timeout: 15000 }, (error, stdout, stderr) => {
+      execFile('/usr/local/bin/edge-tts', ['--voice', edgeVoice, '-f', txtFile, '--write-media', mp3File], { timeout: 15000 }, (error, stdout, stderr) => {
         if (error) return reject(error);
         resolve(stdout);
       });
@@ -372,7 +375,7 @@ router.get(['/voice', '/voice.html', '/bot-proxy/voice', '/bot-proxy/voice.html'
 });
 
 router.get(['/peta', '/peta.html', '/bot-proxy/peta'], async ctx => {
-  if (!requireUiAuthentication(ctx)) return;
+  if (!requireUiPermission(ctx, 'devices', 1)) return;
   const file = path.join(PUBLIC_DIR, 'peta.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
