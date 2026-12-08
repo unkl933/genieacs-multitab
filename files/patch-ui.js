@@ -21,7 +21,9 @@ function patchUi(genieacsDir) {
 
   const original = fs.readFileSync(binUiPath, 'utf8');
   const alreadyPatched = original.includes('integrated-api.js') || original.includes('integratedRouter');
-  const targetAnchor = '_e.use("/api",$r.routes(),$r.allowedMethods());';
+  // GenieACS 1.2.16 bundles the UI router as Se and mounts it into Koa app ie.
+  // The observed production anchor is Se.use(...), not _e.use(...).
+  const targetAnchor = 'Se.use("/api",$r.routes(),$r.allowedMethods());';
   const occurrences = original.split(targetAnchor).length - 1;
 
   if (alreadyPatched) {
@@ -49,7 +51,7 @@ function patchUi(genieacsDir) {
     console.log(`[Backup] Backup sudah ada; tidak ditimpa: ${backupPath}`);
   }
 
-  const hook = `try{const path=require("path");const integratedRouter=require(path.resolve(__dirname,"../integrated-api.js"));ie.use(integratedRouter.routes());ie.use(integratedRouter.allowedMethods());console.log("[Integrated All-in-One] Router berhasil dimuat ke genieacs-ui!");}catch(e){console.error("[Integrated All-in-One] Error loading router:",e);}`;
+  const hook = `try{const path=require("path");const integratedRouter=require(path.resolve(__dirname,"../integrated-api.js"));Se.use(integratedRouter.routes());Se.use(integratedRouter.allowedMethods());console.log("[Integrated All-in-One] Router berhasil dimuat ke genieacs-ui!");}catch(e){console.error("[Integrated All-in-One] Error loading router:",e);}`;
   let updated = original.replace(targetAnchor, `${hook}${targetAnchor}`);
 
   // Cache-busting is limited to the app.js script reference.
@@ -64,7 +66,7 @@ function patchUi(genieacsDir) {
   const tempPath = `${binUiPath}.server-compat.tmp`;
   fs.writeFileSync(tempPath, updated, { encoding: 'utf8', mode });
   fs.renameSync(tempPath, binUiPath);
-  console.log('[Sukses] Patch UI 1.2.16 diterapkan secara atomik.');
+  console.log('[Sukses] Patch UI GenieACS 1.2.16 diterapkan secara atomik pada router Se.');
 }
 
 const targetDir = process.argv.find((arg, index) => index > 1 && !arg.startsWith('--')) || '/usr/lib/node_modules/genieacs';
