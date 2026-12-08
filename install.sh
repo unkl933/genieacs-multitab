@@ -428,7 +428,7 @@ upgrade_existing_server() {
         log_error "URI MongoDB tidak tersedia/valid di environment. Tidak ada perubahan produksi."
     fi
     dump_config="$backup_dir/mongodump.yml"
-    MONGO_URI="$mongo_conn" node -e 'process.stdout.write("uri: " + JSON.stringify(process.env.MONGO_URI) + "\\n")' > "$dump_config"
+    MONGO_URI="$mongo_conn" node -e 'process.stdout.write("uri: " + JSON.stringify(process.env.MONGO_URI) + "\n")' > "$dump_config"
     chmod 600 "$dump_config"
     if ! mongodump --config="$dump_config" --archive="$backup_dir/genieacs.archive.gz" --gzip --quiet; then
         rm -f "$dump_config"
