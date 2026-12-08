@@ -435,13 +435,16 @@ upgrade_existing_server() {
         rm -f "$dump_config"
         log_error "Backup MongoDB gagal. Tidak ada file produksi yang diubah."
     fi
-    rm -f "$dump_config"
     if [[ ! -s "$backup_dir/genieacs.archive.gz" ]]; then
+        rm -f "$dump_config"
         log_error "Arsip backup MongoDB kosong. Tidak ada file produksi yang diubah."
     fi
+    # Dry-run membaca arsip dan memvalidasi struktur tanpa mengimpor dokumen.
     if ! mongorestore --config="$dump_config" --archive="$backup_dir/genieacs.archive.gz" --gzip --dryRun --quiet; then
+        rm -f "$dump_config"
         log_error "Validasi arsip MongoDB gagal. Tidak ada file produksi yang diubah."
     fi
+    rm -f "$dump_config"
     log_success "Backup database MongoDB berhasil dibuat dan lolos validasi dry-run (arsip privat)."
     # Manifest mencatat file yang ada maupun belum ada agar rollback tidak menebak.
     printf 'GENIEACS_DIR=%s\n' "$g_dir" > "$backup_dir/metadata"
