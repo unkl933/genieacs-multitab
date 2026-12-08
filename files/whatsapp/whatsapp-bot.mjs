@@ -326,9 +326,9 @@ export function isWhatsappAdminKey(key, adminSet, sock) {
 }
 
 // Global runtime settings cache
-let cachedAdminNumbers = ['081947215703'];
-let cachedBrandName = 'ALIJAYA NET';
-let cachedBrandPhone = '081947215703';
+let cachedAdminNumbers = [];
+let cachedBrandName = 'GenieACS';
+let cachedBrandPhone = '';
 
 export async function fetchRemoteConfig() {
   try {
@@ -338,7 +338,7 @@ export async function fetchRemoteConfig() {
       if (data.brand_name) cachedBrandName = String(data.brand_name).trim();
       if (data.brand_phone) cachedBrandPhone = String(data.brand_phone).trim();
 
-      const rawAdmins = data.wa_admin_numbers || data.brand_phone || '081947215703';
+      const rawAdmins = data.wa_admin_numbers || data.brand_phone || '';
       const parsed = String(rawAdmins)
         .split(/[\s,;]+/)
         .map(n => n.trim().replace(/\D/g, ''))
