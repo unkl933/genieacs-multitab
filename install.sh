@@ -404,6 +404,13 @@ upgrade_existing_server() {
         log_error "Direktori instalasi GenieACS tidak ditemukan! Pastikan GenieACS sudah terpasang via npm."
     fi
     log_info "Direktori GenieACS terdeteksi di: ${BOLD}${g_dir}${NC}"
+    case "$g_dir" in
+        /usr/lib/node_modules/genieacs|/usr/local/lib/node_modules/genieacs|/opt/genieacs) ;;
+        *) log_error "Lokasi GenieACS di luar allowlist backup/rollback: $g_dir" ;;
+    esac
+    if [[ -L "$g_dir" || -L "$g_dir/public" || -L "$g_dir/bin" || -L /opt/genieacs-agent || -L /etc/systemd/system/genieacs-ui.service.d ]]; then
+        log_error "Ditemukan symlink pada direktori target; hentikan agar backup/rollback tidak mengikuti path di luar allowlist."
+    fi
 
     # 2. Preflight ketat sebelum menyentuh file produksi.
     log_info "Memeriksa kompatibilitas GenieACS 1.2.16 dan anchor UI (dry-run)..."
