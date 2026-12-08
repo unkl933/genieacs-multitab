@@ -411,6 +411,7 @@ upgrade_existing_server() {
 
     # Pastikan alat backup tersedia sebelum menyentuh instalasi produksi.
     command -v mongodump >/dev/null 2>&1 || log_error "mongodump tidak ditemukan. Pasang MongoDB Database Tools terlebih dahulu; tidak ada file produksi yang diubah."
+    command -v mongorestore >/dev/null 2>&1 || log_error "mongorestore tidak ditemukan. Pasang MongoDB Database Tools terlebih dahulu; tidak ada file produksi yang diubah."
     if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
         log_error "Driver mongodb tidak ditemukan. Tidak ada file integrasi yang disalin."
     fi
@@ -438,7 +439,10 @@ upgrade_existing_server() {
     if [[ ! -s "$backup_dir/genieacs.archive.gz" ]]; then
         log_error "Arsip backup MongoDB kosong. Tidak ada file produksi yang diubah."
     fi
-    log_success "Backup database MongoDB berhasil dibuat (arsip privat)."
+    if ! mongorestore --config="$dump_config" --archive="$backup_dir/genieacs.archive.gz" --gzip --dryRun --quiet; then
+        log_error "Validasi arsip MongoDB gagal. Tidak ada file produksi yang diubah."
+    fi
+    log_success "Backup database MongoDB berhasil dibuat dan lolos validasi dry-run (arsip privat)."
     # Manifest mencatat file yang ada maupun belum ada agar rollback tidak menebak.
     printf 'GENIEACS_DIR=%s\n' "$g_dir" > "$backup_dir/metadata"
     : > "$backup_dir/manifest.tsv"
@@ -452,6 +456,19 @@ upgrade_existing_server() {
             printf 'ABSENT|%s|%s\n' "$key" "$rel" >> "$backup_dir/manifest.tsv"
         fi
     }
+    # Direktori induk dicatat metadata-nya saja; jangan menyalin seluruh
+    # direktori agent karena dapat berisi sesi autentikasi WhatsApp yang besar.
+    record_directory_state() {
+        local key="$1" path="$2"
+        if [[ -d "$path" && ! -L "$path" ]]; then
+            stat -c 'PRESENT|%n|%u|%g|%a' "$path" | sed "s#|$path|#|$key|#" >> "$backup_dir/directories.tsv"
+        else
+            printf 'ABSENT|%s|||\n' "$key" >> "$backup_dir/directories.tsv"
+        fi
+    }
+    : > "$backup_dir/directories.tsv"
+    record_directory_state "agent-root" /opt/genieacs-agent
+    record_directory_state "ui-dropin-dir" /etc/systemd/system/genieacs-ui.service.d
 
     for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
         backup_item "genieacs:$rel" "${g_dir}/$rel" "$rel"
