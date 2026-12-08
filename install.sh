@@ -447,6 +447,10 @@ upgrade_existing_server() {
     done
     if [[ -f /opt/genieacs/genieacs.env ]]; then cp -a /opt/genieacs/genieacs.env "$backup_dir/genieacs.env"; fi
     if [[ -f /etc/systemd/system/genieacs-whatsapp.service ]]; then cp -a /etc/systemd/system/genieacs-whatsapp.service "$backup_dir/genieacs-whatsapp.service"; fi
+    if [[ -f /etc/systemd/system/genieacs-ui.service.d/agent-token.conf ]]; then
+        mkdir -p "$backup_dir/genieacs-ui.service.d"
+        cp -a /etc/systemd/system/genieacs-ui.service.d/agent-token.conf "$backup_dir/genieacs-ui.service.d/agent-token.conf"
+    fi
     if [[ -e /usr/local/bin/set-bot || -L /usr/local/bin/set-bot ]]; then cp -a /usr/local/bin/set-bot "$backup_dir/set-bot"; fi
     for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py whatsapp.env; do
         if [[ -f "/opt/genieacs-agent/$rel" ]]; then
@@ -514,8 +518,33 @@ upgrade_existing_server() {
     if ! id genieacs >/dev/null 2>&1; then
         log_error "User sistem genieacs tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
     fi
-    # Pastikan token internal berupa 256-bit hex dan sama untuk UI API + worker.
-    if ! grep -Eq '^GENIEACS_AGENT_API_TOKEN=[a-f0-9]{64}
+    # Simpan token di file khusus, bukan di environment bersama seluruh layanan GenieACS.
+    local agent_token agent_env ui_dropin_dir ui_dropin
+    agent_env="/opt/genieacs-agent/whatsapp.env"
+    agent_token=""
+    if [[ -f "$agent_env" ]]; then
+        agent_token=$(sed -n 's/^GENIEACS_AGENT_API_TOKEN=//p' "$agent_env" | head -n1)
+    fi
+    if [[ ! "$agent_token" =~ ^[a-f0-9]{64}$ ]]; then
+        agent_token=$(sed -n 's/^GENIEACS_AGENT_API_TOKEN=//p' "$genieacs_env" | head -n1)
+    fi
+    if [[ ! "$agent_token" =~ ^[a-f0-9]{64}$ ]]; then
+        agent_token=$(openssl rand -hex 32)
+    fi
+    sed -i '/^GENIEACS_AGENT_API_TOKEN=/d' "$genieacs_env"
+    printf 'GENIEACS_AGENT_API_TOKEN=%s\nWA_HTTP_PORT=7559\n' "$agent_token" > "$agent_env"
+    unset agent_token
+    chmod 600 "$genieacs_env" "$agent_env"
+    chown genieacs:genieacs "$genieacs_env" "$agent_env"
+
+    # Hanya UI GenieACS dan worker WhatsApp yang membaca token internal.
+    ui_dropin_dir="/etc/systemd/system/genieacs-ui.service.d"
+    ui_dropin="$ui_dropin_dir/agent-token.conf"
+    mkdir -p "$ui_dropin_dir"
+    printf '[Service]\nEnvironmentFile=/opt/genieacs-agent/whatsapp.env\n' > "$ui_dropin"
+    chmod 644 "$ui_dropin"
+    chown root:root "$ui_dropin"
+
     chmod 750 /opt/genieacs-agent
     find /opt/genieacs-agent -type d -exec chmod 750 {} \;
     find /opt/genieacs-agent -type f -exec chmod 640 {} \;
