@@ -39,3 +39,14 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           node --input-type=module -e "await import('@whiskeysockets/baileys'); console.log('Baileys import OK on Node 24')"
+
+      - name: Test GenieACS 1.2.16 UI patcher against verified router fixture
+        run: |
+          tmp="$(mktemp -d)"
+          mkdir -p "$tmp/bin"
+          printf '{"version":"1.2.16+26032938e9"}\n' > "$tmp/package.json"
+          printf '%s\n' 'const ie={};const Se={};Se.use("/api",$r.routes(),$r.allowedMethods());ie.use(Se.routes());' > "$tmp/bin/genieacs-ui"
+          node files/patch-ui.js "$tmp"
+          node files/patch-ui.js "$tmp" --apply
+          grep -q 'Se.use(integratedRouter.routes())' "$tmp/bin/genieacs-ui"
+          test -f "$tmp/bin/genieacs-ui.server-compat.bak"
