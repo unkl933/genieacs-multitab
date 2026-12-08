@@ -106,7 +106,7 @@ Confirm the preflight reports the exact UI anchor and reports the `mongodump` ve
 
 - Compatibility branch created from `main`; `main` remains unchanged.
 - Repository changes are prepared but have not been installed on the server.
-- GitHub Actions passed on Node.js 24: shell syntax checks, JavaScript syntax checks, npm dependency installation, and Baileys import smoke test.
+- An earlier GitHub Actions run passed on Node.js 24 (shell/JavaScript syntax, npm dependency installation, and Baileys import smoke test). The latest rollback/dependency-isolation commits have not yet had a fresh Actions run.
 - The read-only preflight must be run on the actual host before deployment.
 - The exact GenieACS 1.2.16 UI anchor and MongoDB driver/server versions are verified from the host. GenieACS 1.2.16 source confirms `ctx.state.user`, `ctx.state.authorizer`, and `authorizer.hasAccess(resource, level)` are populated by the UI middleware.
 - The production host's read-only preflight confirmed `mongodump` 100.20.1 is installed.
