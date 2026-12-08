@@ -39,13 +39,25 @@ fi
 echo
 echo "=== MONGODB DRIVER (RESOLUSI DARI GENIEACS) ==="
 node - "$GENIEACS_DIR" <<'NODE'
+const fs = require('fs');
 const path = require('path');
 const base = process.argv[2];
 try {
-  const file = require.resolve('mongodb/package.json', { paths: [base] });
-  const pkg = require(file);
-  console.log('MONGODB_DRIVER_VERSION=' + pkg.version);
-  console.log('MONGODB_DRIVER_PATH=' + file);
+  let dir = path.dirname(require.resolve('mongodb', { paths: [base] }));
+  while (true) {
+    const file = path.join(dir, 'package.json');
+    if (fs.existsSync(file)) {
+      const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (pkg.name === 'mongodb') {
+        console.log('MONGODB_DRIVER_VERSION=' + pkg.version);
+        console.log('MONGODB_DRIVER_PATH=' + file);
+        break;
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) throw new Error('mongodb package.json not found');
+    dir = parent;
+  }
 } catch (err) {
   console.log('MONGODB_DRIVER=not-resolved (' + err.code + ')');
 }
