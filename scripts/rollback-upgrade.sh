@@ -114,10 +114,16 @@ done < "$directories_file"
 }
 
 # Validasi seluruh manifest dan status service sebelum menyentuh file produksi.
+# Duplikat key dapat membuat satu target dipulihkan/dihapus lebih dari sekali.
+declare -A manifest_keys=()
 while IFS='|' read -r state key rel extra; do
   [[ -n "$state" && -n "$key" && -n "$rel" && -z "${extra:-}" ]] || {
     echo "Baris manifest tidak valid. Tidak ada perubahan." >&2; exit 1;
   }
+  [[ -z "${manifest_keys[$key]+x}" ]] || {
+    echo "Key manifest duplikat: $key. Tidak ada perubahan." >&2; exit 1;
+  }
+  manifest_keys["$key"]=1
   validate_item "$key" "$state" "$rel" || exit 1
 done < "$manifest"
 
