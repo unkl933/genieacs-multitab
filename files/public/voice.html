@@ -263,25 +263,92 @@
     .orb-ring.r3 { width: 340px; height: 340px; border-color: rgba(255, 255, 255, 0.05); }
 
     .voice-orb {
-      width: 170px;
-      height: 170px;
+      width: 184px;
+      height: 184px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #60a5fa 0%, #3b82f6 35%, #1e3a8a 70%, #0f172a 100%);
-      box-shadow: 0 0 50px rgba(59, 130, 246, 0.6), inset 0 0 30px rgba(255, 255, 255, 0.4);
+      background: radial-gradient(circle at 35% 28%, #1e3a8a 0%, #0f172a 72%, #020617 100%);
+      border: 2.5px solid rgba(96, 165, 250, 0.55);
+      box-shadow: 0 0 48px rgba(59, 130, 246, 0.5), inset 0 0 28px rgba(96, 165, 250, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       cursor: pointer;
-      transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.5s ease;
+      overflow: visible;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.5s ease, border-color 0.4s ease;
       animation: orbFloat 4s ease-in-out infinite;
     }
 
-    .voice-orb i {
-      font-size: 56px;
+    .voice-orb-avatar-clip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      position: relative;
+    }
+
+    .ai-humanoid-svg {
+      width: 170px;
+      height: 170px;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .orb-mini-badge {
+      position: absolute;
+      right: 4px;
+      bottom: 6px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 2.5px solid #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: background 0.3s ease, transform 0.2s ease;
+      z-index: 4;
+    }
+
+    .orb-mini-badge i {
+      font-size: 17px !important;
       color: #ffffff;
-      text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
-      transition: transform 0.2s ease;
+      text-shadow: none !important;
+    }
+
+    /* Avatar Facial Animations */
+    .ai-eye-group {
+      transform-origin: center 79px;
+      animation: avatarBlink 4.6s infinite;
+    }
+
+    .ai-mouth-talk {
+      opacity: 0;
+      transform-origin: 100px 104px;
+    }
+
+    .ai-mouth-smile {
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .ai-headset-led {
+      fill: #38bdf8;
+      transition: fill 0.3s ease;
+    }
+
+    .ai-mic-led {
+      fill: #38bdf8;
+      transition: fill 0.3s ease;
+    }
+
+    .ai-head-group {
+      transform-origin: 100px 128px;
+      transition: transform 0.35s ease;
     }
 
     .voice-orb:hover {
@@ -290,21 +357,99 @@
 
     /* Orb States */
     .voice-orb.listening {
-      background: radial-gradient(circle at 35% 35%, #34d399 0%, #10b981 35%, #064e3b 70%, #022c22 100%);
-      box-shadow: 0 0 65px rgba(16, 185, 129, 0.8), inset 0 0 35px rgba(255, 255, 255, 0.6);
+      background: radial-gradient(circle at 35% 28%, #065f46 0%, #064e3b 55%, #022c22 100%);
+      border-color: rgba(52, 211, 153, 0.8);
+      box-shadow: 0 0 60px rgba(16, 185, 129, 0.7), inset 0 0 32px rgba(52, 211, 153, 0.3);
       animation: orbPulseListening 1.5s ease-in-out infinite;
+    }
+    .voice-orb.listening .orb-mini-badge {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+    .voice-orb.listening .ai-headset-led,
+    .voice-orb.listening .ai-mic-led {
+      fill: #34d399;
+      animation: ledPulse 0.9s ease-in-out infinite alternate;
+    }
+    .voice-orb.listening .ai-head-group {
+      transform: rotate(-2deg) translateY(-1px);
     }
 
     .voice-orb.thinking {
-      background: radial-gradient(circle at 35% 35%, #c084fc 0%, #8b5cf6 35%, #4c1d95 70%, #1e1b4b 100%);
-      box-shadow: 0 0 65px rgba(139, 92, 246, 0.8), inset 0 0 35px rgba(255, 255, 255, 0.5);
-      animation: orbRotate 2s linear infinite;
+      background: radial-gradient(circle at 35% 28%, #5b21b6 0%, #3b0764 60%, #1e1b4b 100%);
+      border-color: rgba(192, 132, 252, 0.8);
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.75), inset 0 0 32px rgba(192, 132, 252, 0.3);
+      animation: orbPulseThinking 1.6s ease-in-out infinite;
+    }
+    .voice-orb.thinking .orb-mini-badge {
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    }
+    .voice-orb.thinking .orb-mini-badge i {
+      animation: spinIcon 1.8s linear infinite;
+    }
+    .voice-orb.thinking .ai-headset-led,
+    .voice-orb.thinking .ai-mic-led {
+      fill: #c084fc;
+      animation: ledPulse 0.6s ease-in-out infinite alternate;
+    }
+    .voice-orb.thinking .ai-pupils {
+      animation: eyeLookThink 1.8s ease-in-out infinite;
     }
 
     .voice-orb.speaking {
-      background: radial-gradient(circle at 35% 35%, #f472b6 0%, #ec4899 35%, #831843 70%, #500724 100%);
-      box-shadow: 0 0 75px rgba(236, 72, 153, 0.9), inset 0 0 40px rgba(255, 255, 255, 0.6);
-      animation: orbPulseSpeaking 0.8s ease-in-out infinite alternate;
+      background: radial-gradient(circle at 35% 28%, #9d174d 0%, #500724 62%, #1e1b4b 100%);
+      border-color: rgba(244, 114, 182, 0.85);
+      box-shadow: 0 0 70px rgba(236, 72, 153, 0.8), inset 0 0 36px rgba(244, 114, 182, 0.35);
+      animation: orbPulseSpeaking 0.85s ease-in-out infinite alternate;
+    }
+    .voice-orb.speaking .orb-mini-badge {
+      background: linear-gradient(135deg, #ec4899, #db2777);
+    }
+    .voice-orb.speaking .ai-headset-led,
+    .voice-orb.speaking .ai-mic-led {
+      fill: #f472b6;
+      animation: ledPulse 0.35s ease-in-out infinite alternate;
+    }
+    .voice-orb.speaking .ai-mouth-smile {
+      opacity: 0;
+    }
+    .voice-orb.speaking .ai-mouth-talk {
+      opacity: 1;
+      animation: avatarSpeakMouth 0.34s ease-in-out infinite alternate;
+    }
+    .voice-orb.speaking .ai-head-group {
+      animation: avatarHeadNod 1.4s ease-in-out infinite;
+    }
+
+    @keyframes avatarBlink {
+      0%, 46%, 50%, 100% { transform: scaleY(1); }
+      48% { transform: scaleY(0.08); }
+    }
+    @keyframes avatarSpeakMouth {
+      0% { transform: scaleY(0.35) scaleX(0.92); }
+      50% { transform: scaleY(1.15) scaleX(1.04); }
+      100% { transform: scaleY(0.65) scaleX(0.98); }
+    }
+    @keyframes avatarHeadNod {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      35% { transform: rotate(1.8deg) translateY(-1.5px); }
+      70% { transform: rotate(-1.5deg) translateY(0.5px); }
+    }
+    @keyframes eyeLookThink {
+      0%, 100% { transform: translateX(0); }
+      35% { transform: translateX(2.5px) translateY(-1px); }
+      70% { transform: translateX(-2.5px) translateY(-1px); }
+    }
+    @keyframes ledPulse {
+      0% { opacity: 0.55; }
+      100% { opacity: 1; }
+    }
+    @keyframes spinIcon {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes orbPulseThinking {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 45px rgba(139, 92, 246, 0.55); }
+      50% { transform: scale(1.04); box-shadow: 0 0 80px rgba(139, 92, 246, 0.85); }
     }
 
     @keyframes orbFloat {
@@ -380,6 +525,34 @@
     }
 
     /* ACTION CONTROLS HUD */
+    .interrupt-hud {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+    .btn-interrupt {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      padding: 7px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+      transition: all 0.2s ease;
+    }
+    .btn-interrupt:hover, .btn-interrupt:active {
+      background: rgba(239, 68, 68, 0.45);
+      border-color: #ef4444;
+      color: #fff;
+      transform: scale(1.04);
+    }
+    
     .call-controls {
       display: flex;
       align-items: center;
@@ -687,8 +860,102 @@
           <div class="orb-ring r2"></div>
           <div class="orb-ring r3"></div>
           <canvas id="visualizerCanvas" width="320" height="320"></canvas>
-          <div id="voiceOrb" class="voice-orb" onclick="toggleCall()" title="Klik untuk Mulai / Berbicara">
-            <i id="orbIcon" class="bi bi-mic-fill"></i>
+          <div id="voiceOrb" class="voice-orb" title="Klik untuk Berbicara / Hentikan Jawaban">
+            <div class="voice-orb-avatar-clip">
+              <!-- Interactive Humanoid AI CS Avatar -->
+              <svg class="ai-humanoid-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Asisten AI CS">
+                <defs>
+                  <linearGradient id="suitGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f8fafc"/>
+                    <stop offset="55%" stop-color="#e2e8f0"/>
+                    <stop offset="100%" stop-color="#cbd5e1"/>
+                  </linearGradient>
+                  <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <linearGradient id="collarAccent" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#38bdf8"/>
+                    <stop offset="100%" stop-color="#6366f1"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Shoulders & CS Uniform -->
+                <path d="M30 200 C34 156, 62 142, 100 142 C138 142, 166 156, 170 200 Z" fill="url(#suitGrad)"/>
+                <!-- Tech Collar Trim -->
+                <path d="M74 144 L100 172 L126 144" fill="none" stroke="url(#collarAccent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Inner Shirt V -->
+                <path d="M84 144 L100 166 L116 144 Z" fill="#e2e8f0" opacity="0.9"/>
+                <!-- Subtle Chest Badge -->
+                <rect x="122" y="168" width="20" height="7" rx="3.5" fill="#38bdf8" opacity="0.75"/>
+
+                <!-- Neck -->
+                <rect x="87" y="122" width="26" height="26" rx="10" fill="#cbd5e1"/>
+                <path d="M87 132 Q100 140 113 132" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.5"/>
+
+                <!-- Head Group (Animates gently when listening/speaking) -->
+                <g class="ai-head-group">
+                  <!-- Headset Band -->
+                  <path d="M52 84 C52 38, 148 38, 148 84" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M56 80 C56 43, 144 43, 144 80" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+
+                  <!-- Face / Humanoid Head -->
+                  <path d="M60 76 C60 44, 140 44, 140 76 L138 96 C136 118, 119 130, 100 130 C81 130, 64 118, 62 96 Z" fill="url(#skinGrad)" stroke="#94a3b8" stroke-width="1.2"/>
+
+                  <!-- Sleek Humanoid Hair / Crown -->
+                  <path d="M59 74 C60 42, 140 42, 141 74 C132 58, 116 54, 100 54 C84 54, 68 58, 59 74 Z" fill="url(#hairGrad)"/>
+                  <path d="M74 52 Q100 46 126 52" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+
+                  <!-- Subtle Robotic Cheek Seam Lines -->
+                  <path d="M66 94 L73 98 L73 108" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.45"/>
+                  <path d="M134 94 L127 98 L127 108" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.45"/>
+
+                  <!-- Eyebrows -->
+                  <path d="M73 71 Q82 67 90 70" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M110 70 Q118 67 127 71" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+
+                  <!-- Eyes with Auto-Blink -->
+                  <g class="ai-eye-group">
+                    <ellipse cx="82" cy="80" rx="8.5" ry="6.2" fill="#0f172a"/>
+                    <ellipse cx="118" cy="80" rx="8.5" ry="6.2" fill="#0f172a"/>
+                    <g class="ai-pupils">
+                      <circle cx="82" cy="80" r="3.6" fill="#38bdf8"/>
+                      <circle cx="118" cy="80" r="3.6" fill="#38bdf8"/>
+                      <circle cx="83.6" cy="78.4" r="1.4" fill="#ffffff"/>
+                      <circle cx="119.6" cy="78.4" r="1.4" fill="#ffffff"/>
+                    </g>
+                  </g>
+
+                  <!-- Soft Nose -->
+                  <path d="M100 84 L98 94 Q100 96 102 94" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/>
+
+                  <!-- Friendly Smile (Idle / Listening / Thinking) -->
+                  <path class="ai-mouth-smile" d="M88 105 Q100 114 112 105" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round"/>
+
+                  <!-- Animated Talking Mouth (Speaking) -->
+                  <g class="ai-mouth-talk">
+                    <rect x="88" y="101" width="24" height="11" rx="5.5" fill="#1e293b"/>
+                    <rect x="92" y="105" width="16" height="3.2" rx="1.6" fill="#f472b6"/>
+                  </g>
+
+                  <!-- Left & Right Headset Earcups -->
+                  <rect x="46" y="70" width="13" height="28" rx="6.5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                  <rect x="141" y="70" width="13" height="28" rx="6.5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                  <rect class="ai-headset-led" x="49" y="77" width="4" height="14" rx="2"/>
+                  <rect class="ai-headset-led" x="147" y="77" width="4" height="14" rx="2"/>
+
+                  <!-- CS Headset Boom Mic -->
+                  <path d="M52 94 Q55 114 82 113" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="83" cy="113" r="4" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+                  <circle class="ai-mic-led" cx="83" cy="113" r="1.8"/>
+                </g>
+              </svg>
+            </div>
+            <span class="orb-mini-badge" aria-hidden="true"><i id="orbIcon" class="bi bi-mic-fill"></i></span>
           </div>
         </div>
 
@@ -696,8 +963,15 @@
         <div class="caption-hud">
           <div id="captionLabel" class="caption-label">Asisten AI Siap</div>
           <div id="captionText" class="caption-text">
-            Klik tombol hijau atau bola suara di atas untuk mulai berbicara.
+            Klik tombol hijau atau avatar asisten di atas untuk mulai berbicara.
           </div>
+        </div>
+
+        <!-- Interrupt HUD (Barge-in / Stop Speech) -->
+        <div id="interruptHud" class="interrupt-hud" style="display: none;">
+          <button id="btnInterrupt" class="btn-interrupt" onclick="interruptAi(true)">
+            <i class="bi bi-stop-circle-fill"></i> Hentikan Jawaban &amp; Bicara Lagi
+          </button>
         </div>
 
         <!-- Call Action HUD -->
@@ -811,6 +1085,56 @@
         window.location.replace('/login');
       }
     })();
+
+    // QUERY CANCEL GUARD & BARGE-IN INTERRUPT HELPER
+    let currentQueryId = 0;
+
+    function updateInterruptBtn(show) {
+      const el = document.getElementById('interruptHud');
+      if (el) {
+        el.style.display = show ? 'flex' : 'none';
+      }
+    }
+
+    function interruptAi(andListen = true) {
+      currentQueryId++; // Batalkan respon server lama yang masih tertunda
+      isProcessing = false;
+      isAiSpeaking = false;
+
+      stopAudioPlayback();
+      if (window.AndroidBridge && typeof window.AndroidBridge.stopNativeSpeech === 'function') {
+        try { window.AndroidBridge.stopNativeSpeech(); } catch (e) {}
+      }
+
+      if (speechSilenceTimer) {
+        clearTimeout(speechSilenceTimer);
+        speechSilenceTimer = null;
+      }
+      accumulatedSpeech = '';
+
+      if (typeof triggerVibrate === 'function') {
+        triggerVibrate(40);
+      }
+
+      updateInterruptBtn(false);
+
+      if (andListen && isInCall) {
+        setOrbState('listening');
+        captionLabel.innerText = 'Mendengarkan (Bicara Ulang)...';
+        captionText.classList.add('interim');
+        captionText.innerText = 'Jawaban dihentikan. Silakan sampaikan pertanyaan baru...';
+        stopListening();
+        setTimeout(() => {
+          if (isInCall && !isAiSpeaking && !isProcessing) {
+            startListening();
+          }
+        }, 120);
+      } else {
+        setOrbState('idle');
+        captionLabel.innerText = 'Panggilan Terhubung';
+        captionText.innerText = 'Jawaban dihentikan. Ketuk bola suara untuk berbicara lagi.';
+      }
+    }
 
     // STATE MANAGEMENT (METODE BILLING-RTRW - ZERO LOOPING & ZERO REDUNDANCY)
     let isInCall = false;
@@ -1017,6 +1341,7 @@
     function setOrbState(state) {
       voiceOrb.className = 'voice-orb ' + state;
       statusBadge.className = 'status-badge ' + state;
+      updateInterruptBtn(state === 'speaking' || state === 'thinking');
 
       if (state === 'listening') {
         statusText.innerText = 'Mendengarkan Suara...';
@@ -1106,6 +1431,8 @@
 
     // PROSES PERTANYAAN USER (API CALL - ZERO LOOPING & MUTEX GUARD)
     async function handleUserSpoken(questionText) {
+      if (!questionText) return;
+      const myQueryId = ++currentQueryId;
       if (!questionText || isProcessing || isAiSpeaking) return;
       isProcessing = true;
 
@@ -1158,6 +1485,7 @@
         }
 
         if (success && replyText) {
+          if (myQueryId !== currentQueryId) return; // Jawaban dibatalkan user via interupsi
           appendChatBubble('assistant', replyText);
           captionText.innerText = replyText;
           await speakResponse(speechText || replyText);
@@ -1434,19 +1762,36 @@
     // INIT SAAT READY
     document.addEventListener('DOMContentLoaded', () => {
       initSpeechRecognition();
-        voiceOrb.addEventListener('click', () => {
-      if (!isInCall) {
-        startCall();
-        return;
-      }
-      if (accumulatedSpeech) {
-        finalizeAndSendSpeech();
-        return;
-      }
-      if (!isRecognizing && !isAiSpeaking && !isProcessing) {
-        startListening();
-      }
-    });
+        voiceOrb.addEventListener('click', (e) => {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (typeof triggerVibrate === 'function') triggerVibrate(35);
+
+        // Jika panggilan belum dimulai, mulai sekarang
+        if (!isInCall) {
+          startCall();
+          return;
+        }
+
+        // 1. JIKA AI SEDANG MENJAWAB / MEMPROSES:
+        // Ketuk bola langsung MEMOTONG JAWABAN & BUKA MIC UNTUK PERINTAH BARU!
+        if (isAiSpeaking || isProcessing) {
+          interruptAi(true);
+          return;
+        }
+
+        // 2. JIKA ADA SUARA USER YANG BARU SAJA DIUCAPKAN:
+        // Kirim langsung sekarang tanpa perlu menunggu jeda hening
+        if (accumulatedSpeech) {
+          finalizeAndSendSpeech();
+          return;
+        }
+
+        // 3. JIKA SEDANG IDLE / BELUM MENDENGARKAN:
+        // Mulai mendengarkan suara user
+        if (!isRecognizing) {
+          startListening();
+        }
+      });
       if (window.speechSynthesis) {
         window.speechSynthesis.onvoiceschanged = () => {
           window.speechSynthesis.getVoices();
