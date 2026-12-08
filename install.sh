@@ -454,7 +454,7 @@ upgrade_existing_server() {
     }
 
     for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
-        backup_item "genieacs:$rel" "\${g_dir}/$rel" "$rel"
+        backup_item "genieacs:$rel" "${g_dir}/$rel" "$rel"
     done
     backup_item "config:genieacs.env" /opt/genieacs/genieacs.env genieacs.env
     backup_item "service:whatsapp" /etc/systemd/system/genieacs-whatsapp.service genieacs-whatsapp.service
