@@ -1,15 +1,23 @@
 [Unit]
-Description=GenieACS WhatsApp AI Agent (Baileys Gateway - ALIJAYA NET)
+Description=GenieACS WhatsApp AI Agent (Baileys Gateway)
 After=network.target mongod.service genieacs-nbi.service genieacs-ui.service
+Wants=genieacs-ui.service
 
 [Service]
 Type=simple
-User=root
+User=genieacs
+Group=genieacs
 WorkingDirectory=/opt/genieacs-agent
 ExecStart=/usr/bin/node --experimental-global-webcrypto /opt/genieacs-agent/whatsapp-bot.mjs
-Restart=always
+Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/genieacs-agent
 
 [Install]
 WantedBy=multi-user.target
