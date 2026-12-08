@@ -85,6 +85,17 @@ grep -q 'daemon-reload' "$SYSTEMCTL_LOG"
 grep -q 'disable genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
 grep -q 'stop genieacs-ui.service' "$SYSTEMCTL_LOG"
 
+# Duplicate manifest keys must be rejected before any target is changed.
+printf 'new-api-again\\n' > "$root/usr/lib/node_modules/genieacs/integrated-api.js"
+head -n1 "$backup/manifest.tsv" >> "$backup/manifest.tsv"
+if printf 'ROLLBACK\\n' | bash "$tmp/rollback-test-copy.sh" "$backup" >"$tmp/duplicate.out" 2>&1; then
+  echo "FAIL: duplicate manifest key unexpectedly accepted" >&2
+  exit 1
+fi
+grep -q 'Key manifest duplikat' "$tmp/duplicate.out"
+grep -qx 'new-api-again' "$root/usr/lib/node_modules/genieacs/integrated-api.js"
+sed -i '$d' "$backup/manifest.tsv"
+
 # Symlink parent must be rejected before confirmation or any restoration.
 rm -rf "$root/etc/systemd/system/genieacs-ui.service.d"
 ln -s "$tmp/outside" "$root/etc/systemd/system/genieacs-ui.service.d"
