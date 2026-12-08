@@ -56,11 +56,16 @@ jobs:
           grep -q 'mongodump --config=' install.sh
           grep -q 'manifest.tsv' install.sh
           grep -q 'service-state' install.sh
+          grep -q 'directories.tsv' install.sh
+          grep -q 'mongorestore --config=.*--dryRun' install.sh
           grep -q 'whatsapp.env node_modules ui-deps' install.sh
           grep -q 'npm install --prefix "$ui_deps"' install.sh
           grep -q 'NODE_PATH=/opt/genieacs-agent/ui-deps/node_modules' install.sh
           grep -q 'systemctl stop genieacs-ui.service' scripts/rollback-upgrade.sh
           grep -q 'Validasi seluruh manifest' scripts/rollback-upgrade.sh
+          grep -q 'directories.tsv' scripts/rollback-upgrade.sh
+          grep -q 'agent-root' scripts/rollback-upgrade.sh
+          grep -q 'ui-dropin-dir' scripts/rollback-upgrade.sh
           grep -q 'Database archive is intentionally NOT restored automatically' scripts/rollback-upgrade.sh
           ! grep -q 'mongorestore.*--drop' scripts/rollback-upgrade.sh
           ! grep -q "mongodb://127.0.0.1:27017/genieacs" files/seed-mongo.js
