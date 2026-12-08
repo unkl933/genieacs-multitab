@@ -53,7 +53,7 @@ docker exec "$container" mongodump \
   --archive=/backup/genieacs.archive.gz \
   --gzip --quiet
 test -s "$tmp/backup/genieacs.archive.gz"
-chmod 600 "$tmp/backup/genieacs.archive.gz"
+docker exec "$container" chmod 600 /backup/genieacs.archive.gz
 
 echo "[5/7] Validate archive with mongorestore --dryRun"
 docker exec "$container" mongorestore \
