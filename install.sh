@@ -555,9 +555,11 @@ upgrade_existing_server() {
     chmod 644 "$ui_dropin"
     chown root:root "$ui_dropin"
 
+    # Jangan ubah permission seluruh pohon auth/session Baileys yang mungkin sudah ada.
     chmod 750 /opt/genieacs-agent
-    find /opt/genieacs-agent -type d -exec chmod 750 {} \;
-    find /opt/genieacs-agent -type f -exec chmod 640 {} \;
+    for rel in waLidStore.mjs package.json package-lock.json set-bot.py; do
+        [[ ! -f "/opt/genieacs-agent/$rel" ]] || chmod 640 "/opt/genieacs-agent/$rel"
+    done
     chmod 600 "$agent_env"
     chmod 750 /opt/genieacs-agent/whatsapp-bot.mjs
 
