@@ -460,7 +460,7 @@ upgrade_existing_server() {
     backup_item "service:whatsapp" /etc/systemd/system/genieacs-whatsapp.service genieacs-whatsapp.service
     backup_item "dropin:ui-token" /etc/systemd/system/genieacs-ui.service.d/agent-token.conf genieacs-ui.service.d/agent-token.conf
     backup_item "cli:set-bot" /usr/local/bin/set-bot set-bot
-    for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py whatsapp.env; do
+    for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py whatsapp.env node_modules; do
         backup_item "agent:$rel" "/opt/genieacs-agent/$rel" "agent/$rel"
     done
     printf 'whatsapp_enabled=%s\nwhatsapp_active=%s\nui_active=%s\n' \
