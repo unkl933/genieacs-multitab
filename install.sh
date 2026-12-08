@@ -145,9 +145,8 @@ upgrade_existing_server() {
     # set-bot dipasang installer sebagai symlink; izinkan hanya target resmi.
     if [[ -L /usr/local/bin/set-bot ]]; then
         local set_bot_target
-        set_bot_target="$(readlink /usr/local/bin/set-bot)"
-        [[ "$set_bot_target" == "/opt/genieacs-agent/set-bot.py" ]] || \\
-            log_error "Symlink /usr/local/bin/set-bot mengarah ke target tidak dikenal: $set_bot_target"
+        set_bot_target="$(readlink -f /usr/local/bin/set-bot 2>/dev/null || true)"
+        [[ "$set_bot_target" == "/opt/genieacs-agent/set-bot.py" ]] || log_error "Symlink /usr/local/bin/set-bot mengarah ke target tidak dikenal: $set_bot_target"
     fi
 
     # Reject symlinked parent components as well as symlink leaves. A safe
