@@ -66,57 +66,65 @@ async function seedMongo(mongoUrl, gDir) {
   // 1. Virtual Parameters
   if (Array.isArray(seed.virtualParameters)) {
     let vpCount = 0;
+    let vpSkipped = 0;
     for (const vp of seed.virtualParameters) {
       await db.collection('virtualParameters').updateOne(
         { _id: vp._id },
-        { $set: vp },
+        { $setOnInsert: vp },
         { upsert: true }
       );
-      vpCount++;
+      if (result.upsertedCount) vpCount++;
+      else vpSkipped++;
     }
-    console.log(`[Seed] Berhasil import/update ${vpCount} VirtualParameters.`);
+    console.log(`[Seed] VirtualParameters baru: ${vpCount}; sudah ada dan tidak diubah: ${vpSkipped}.`);
   }
 
   // 2. Presets
   if (Array.isArray(seed.presets)) {
     let pCount = 0;
+    let pSkipped = 0;
     for (const p of seed.presets) {
       await db.collection('presets').updateOne(
         { _id: p._id },
-        { $set: p },
+        { $setOnInsert: p },
         { upsert: true }
       );
-      pCount++;
+      if (result.upsertedCount) pCount++;
+      else pSkipped++;
     }
-    console.log(`[Seed] Berhasil import/update ${pCount} Presets.`);
+    console.log(`[Seed] Presets baru: ${pCount}; sudah ada dan tidak diubah: ${pSkipped}.`);
   }
 
   // 3. Provisions
   if (Array.isArray(seed.provisions)) {
     let prCount = 0;
+    let prSkipped = 0;
     for (const pr of seed.provisions) {
       await db.collection('provisions').updateOne(
         { _id: pr._id },
-        { $set: pr },
+        { $setOnInsert: pr },
         { upsert: true }
       );
-      prCount++;
+      if (result.upsertedCount) prCount++;
+      else prSkipped++;
     }
-    console.log(`[Seed] Berhasil import/update ${prCount} Provisions.`);
+    console.log(`[Seed] Provisions baru: ${prCount}; sudah ada dan tidak diubah: ${prSkipped}.`);
   }
 
   // 4. UI Configs (Filters, MultiTabs, Charts, etc.)
   if (Array.isArray(seed.configs)) {
     let cCount = 0;
+    let cSkipped = 0;
     for (const c of seed.configs) {
       await db.collection('config').updateOne(
         { _id: c._id },
-        { $set: c },
+        { $setOnInsert: c },
         { upsert: true }
       );
-      cCount++;
+      if (result.upsertedCount) cCount++;
+      else cSkipped++;
     }
-    console.log(`[Seed] Berhasil import/update ${cCount} item UI Configs.`);
+    console.log(`[Seed] Config baru: ${cCount}; sudah ada dan tidak diubah: ${cSkipped}.`);
   }
 
   // 5. Create default ODP & Device location indexes
