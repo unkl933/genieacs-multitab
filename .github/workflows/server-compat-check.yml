@@ -84,6 +84,11 @@ jobs:
           bash -n scripts/test-rollback-isolated.sh
           sudo bash scripts/test-rollback-isolated.sh
 
+      - name: Test MongoDB archive round-trip in disposable MongoDB 8.0
+        run: |
+          bash -n scripts/test-mongodb-archive.sh
+          bash scripts/test-mongodb-archive.sh
+
       - name: Test GenieACS 1.2.16 UI patcher against verified router fixture
         run: |
           tmp="$(mktemp -d)"
