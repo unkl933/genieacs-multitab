@@ -43,6 +43,8 @@ jobs:
       - name: Security and deployment guard assertions
         run: |
           grep -q 'authorizer.hasAccess(resource, level)' files/integrated-api.js
+          grep -q "authorizer.hasAccess('users', 3)" files/integrated-api.js
+          grep -q "authorizer.hasAccess('permissions', 3)" files/integrated-api.js
           grep -q 'function requireUiPermission(ctx, resource, level = 2)' files/integrated-api.js
           grep -q "requireUiPermission(ctx, 'devices', 2)" files/integrated-api.js
           grep -q "requireUiPermission(ctx, 'config', 3)" files/integrated-api.js
