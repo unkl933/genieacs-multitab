@@ -45,7 +45,7 @@ echo "PERHATIAN: rollback ini memulihkan file dan service, bukan mengembalikan d
 validate_item() {
   local key="$1" state="$2" rel="$3" expected=""
   case "$key" in
-    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui|genieacs:bin/genieacs-ui.server-compat.bak) expected="${key#genieacs:}" ;;
+    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui|genieacs:bin/genieacs-ui.server-compat.bak|genieacs:bin/genieacs-ui.server-compat.tmp) expected="${key#genieacs:}" ;;
     config:genieacs.env) expected="genieacs.env" ;;
     service:whatsapp) expected="genieacs-whatsapp.service" ;;
     dropin:ui-token) expected="genieacs-ui.service.d/agent-token.conf" ;;
