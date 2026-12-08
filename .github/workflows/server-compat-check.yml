@@ -68,6 +68,7 @@ jobs:
           grep -q 'NODE_PATH=/opt/genieacs-agent/ui-deps/node_modules' install.sh
           grep -q 'systemctl stop genieacs-ui.service' scripts/rollback-upgrade.sh
           grep -q 'Validasi seluruh manifest' scripts/rollback-upgrade.sh
+          grep -q 'Key manifest duplikat' scripts/rollback-upgrade.sh
           grep -q 'directories.tsv' scripts/rollback-upgrade.sh
           grep -q 'agent-root' scripts/rollback-upgrade.sh
           grep -q 'ui-dropin-dir' scripts/rollback-upgrade.sh
