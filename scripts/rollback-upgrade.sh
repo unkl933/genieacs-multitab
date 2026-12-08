@@ -188,9 +188,9 @@ restore_directory_state() {
 whatsapp_enabled_check="$(sed -n 's/^whatsapp_enabled=//p' "$state_file" | head -n1)"
 whatsapp_active_check="$(sed -n 's/^whatsapp_active=//p' "$state_file" | head -n1)"
 ui_active_check="$(sed -n 's/^ui_active=//p' "$state_file" | head -n1)"
-case "$whatsapp_enabled_check" in enabled|enabled-runtime|disabled|static|indirect|masked|generated|transient|alias|linked|linked-runtime|not-found|"") ;; *) echo "Status WhatsApp tidak valid." >&2; exit 1 ;; esac
-case "$whatsapp_active_check" in active|inactive|failed|activating|deactivating|unknown|"") ;; *) echo "Status WhatsApp aktif tidak valid." >&2; exit 1 ;; esac
-case "$ui_active_check" in active|inactive|failed|activating|deactivating|"") ;; *) echo "Status UI tidak valid." >&2; exit 1 ;; esac
+case "$whatsapp_enabled_check" in enabled|enabled-runtime|disabled|static|indirect|masked|masked-runtime|generated|transient|alias|linked|linked-runtime|not-found|"") ;; *) echo "Status WhatsApp tidak valid." >&2; exit 1 ;; esac
+case "$whatsapp_active_check" in active|reloading|inactive|failed|activating|deactivating|maintenance|refreshing|unknown|"") ;; *) echo "Status WhatsApp aktif tidak valid." >&2; exit 1 ;; esac
+case "$ui_active_check" in active|reloading|inactive|failed|activating|deactivating|maintenance|refreshing|"") ;; *) echo "Status UI tidak valid." >&2; exit 1 ;; esac
 [[ -s "$backup_dir/genieacs.archive.gz" ]] || {
   echo "Arsip MongoDB tidak ditemukan/kosong. Tidak ada perubahan." >&2; exit 1;
 }
@@ -215,6 +215,7 @@ ui_active="$(sed -n 's/^ui_active=//p' "$state_file" | head -n1)"
 systemctl daemon-reload
 case "$whatsapp_enabled" in
   masked) systemctl mask genieacs-whatsapp.service ;;
+  masked-runtime) systemctl mask --runtime genieacs-whatsapp.service ;;
   enabled) systemctl enable genieacs-whatsapp.service ;;
   enabled-runtime) systemctl enable --runtime genieacs-whatsapp.service ;;
   disabled) systemctl disable genieacs-whatsapp.service 2>/dev/null || true ;;
