@@ -548,6 +548,7 @@ upgrade_existing_server() {
     chmod 750 /opt/genieacs-agent
     find /opt/genieacs-agent -type d -exec chmod 750 {} \;
     find /opt/genieacs-agent -type f -exec chmod 640 {} \;
+    chmod 600 "$agent_env"
     chmod 750 /opt/genieacs-agent/whatsapp-bot.mjs
 
     # Pasang service systemd WhatsApp
