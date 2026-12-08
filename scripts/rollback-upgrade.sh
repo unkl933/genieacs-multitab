@@ -33,8 +33,6 @@ g_dir="$(sed -n 's/^GENIEACS_DIR=//p' "$metadata" | head -n1)"
 echo "Backup : $backup_dir"
 echo "GenieACS: $g_dir"
 echo "PERHATIAN: rollback ini memulihkan file dan service, bukan mengembalikan database."
-read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
-[[ "$confirm" == "ROLLBACK" ]] || { echo "Dibatalkan."; exit 0; }
 
 validate_item() {
   local key="$1" state="$2" rel="$3" expected=""
