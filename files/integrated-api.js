@@ -25,8 +25,7 @@ let db = null;
 
 const DEFAULT_MONGO_URIS = [
   process.env.GENIEACS_MONGODB_CONNECTION_URL,
-  'mongodb://127.0.0.1:27017/genieacs',
-  'mongodb://genie:genie@127.0.0.1:27017/genieacs?authSource=genieacs'
+  'mongodb://127.0.0.1:27017/genieacs'
 ].filter(Boolean);
 
 async function getDb() {
