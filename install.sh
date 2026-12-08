@@ -297,8 +297,13 @@ upgrade_existing_server() {
     local ui_deps="/opt/genieacs-agent/ui-deps"
     mkdir -p "$ui_deps"
     npm install --prefix "$ui_deps" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router || log_error "Gagal memasang koa-router di direktori terisolasi."
+    # npm inherits the installer's private umask (077), which can leave
+    # dependency directories unreadable to the genieacs service account.
     chown root:genieacs "$ui_deps"
     chmod 750 "$ui_deps"
+    chown -R root:genieacs "$ui_deps/node_modules"
+    find "$ui_deps/node_modules" -type d -exec chmod 750 {} +
+    find "$ui_deps/node_modules" -type f -exec chmod 640 {} +
     if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
         log_error "Driver mongodb tidak ditemukan di instalasi GenieACS; hentikan sebelum mengubah service."
     fi
@@ -313,6 +318,9 @@ upgrade_existing_server() {
 
     log_info "Memasang dependensi WhatsApp Bot (Baileys, Pino, QR)..."
     (cd /opt/genieacs-agent && npm install --omit=dev --no-audit --no-fund) || log_error "Gagal memasang dependensi WhatsApp. Service tidak akan diaktifkan."
+    # Preserve private ownership while allowing the unprivileged genieacs
+    # service to traverse and read ESM dependencies installed under umask 077.
+    chown -R genieacs:genieacs /opt/genieacs-agent/node_modules
 
     # Buat token internal acak tanpa menampilkan atau memasukkan nilainya ke argumen proses.
     local genieacs_env="/opt/genieacs/genieacs.env"
