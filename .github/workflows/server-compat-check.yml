@@ -53,6 +53,8 @@ jobs:
           ! grep -q '081947215703' files/integrated-api.js
           ! grep -q 'mywifi_token\|X-Customer-Token' files/public/mywifi.html
           grep -q 'mongodump --config=' install.sh
+          grep -q 'genieacs-ui.service.d' install.sh
+          grep -q 'EnvironmentFile=/opt/genieacs-agent/whatsapp.env' files/systemd/genieacs-whatsapp.service
           ! grep -q 'chmod 644 "${g_dir}/public/"\*' install.sh
 
       - name: Test GenieACS 1.2.16 UI patcher against verified router fixture
