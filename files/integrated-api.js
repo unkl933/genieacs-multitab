@@ -85,8 +85,8 @@ function requireUiAuthentication(ctx) {
 
 // GenieACS 1.2.16 exposes role-aware access checks through ctx.state.authorizer.
 // Use the same permission model as the native UI instead of treating every
-// authenticated account as an administrator. Access levels: 1=read, 3=write.
-function requireUiPermission(ctx, resource, level = 1) {
+// authenticated account as an administrator. Access levels: 2=read, 3=write.
+function requireUiPermission(ctx, resource, level = 2) {
   if (!requireUiAuthentication(ctx)) return false;
   const authorizer = ctx.state && ctx.state.authorizer;
   if (!authorizer || typeof authorizer.hasAccess !== 'function' ||
@@ -255,7 +255,7 @@ async function generateGoogleTtsSpeech(text) {
 
 // ENDPOINTS VOICE AI ASSISTANT & TTS STREAMING
 router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/api/voice/tts', '/bot-proxy/api/voice/tts', '/tts', '/voice/tts'], async ctx => {
-  if (!requireUiPermission(ctx, 'config', 1)) return;
+  if (!requireUiPermission(ctx, 'config', 2)) return;
   let rawText = '';
   let voice = 'google-id';
 
@@ -375,7 +375,7 @@ router.get(['/voice', '/voice.html', '/bot-proxy/voice', '/bot-proxy/voice.html'
 });
 
 router.get(['/peta', '/peta.html', '/bot-proxy/peta'], async ctx => {
-  if (!requireUiPermission(ctx, 'devices', 1)) return;
+  if (!requireUiPermission(ctx, 'devices', 2)) return;
   const file = path.join(PUBLIC_DIR, 'peta.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -409,7 +409,7 @@ router.get(['/donasi', '/donasi.html', '/bot-proxy/donasi'], async ctx => {
 });
 
 router.get(['/bot', '/bot.html', '/bot-proxy', '/bot-proxy/', '/bot-config', '/admin/bot'], async ctx => {
-  if (!requireUiPermission(ctx, 'config', 1)) return;
+  if (!requireUiPermission(ctx, 'config', 2)) return;
   const file = path.join(PUBLIC_DIR, 'bot.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -424,7 +424,7 @@ router.get(['/bot', '/bot.html', '/bot-proxy', '/bot-proxy/', '/bot-config', '/a
 
 // GET /api/geo/device
 router.get(['/api/geo/device', '/bot-proxy/api/geo/device'], async ctx => {
-  if (!requireUiPermission(ctx, 'devices', 1)) return;
+  if (!requireUiPermission(ctx, 'devices', 2)) return;
   const devId = (ctx.query.id || ctx.query._id || '').trim();
   if (!devId) {
     ctx.body = { success: false, message: 'Parameter id tidak boleh kosong' };
@@ -583,7 +583,7 @@ router.post(['/api/geo/device/delete', '/bot-proxy/api/geo/device/delete'], asyn
 
 // GET /api/geo/odps
 router.get(['/api/geo/odps', '/bot-proxy/api/geo/odps'], async ctx => {
-  if (!requireUiPermission(ctx, 'devices', 1)) return;
+  if (!requireUiPermission(ctx, 'devices', 2)) return;
   const database = await getDb();
   if (!database) {
     ctx.body = { success: false, error: 'Database tidak terhubung', odps: [] };
@@ -685,7 +685,7 @@ router.post(['/api/geo/odp/delete', '/bot-proxy/api/geo/odp/delete'], async ctx 
 
 // GET /api/geo/devices (Untuk Leaflet Map di /peta)
 router.get(['/api/geo/devices', '/bot-proxy/api/geo/devices'], async ctx => {
-  if (!requireUiPermission(ctx, 'devices', 1)) return;
+  if (!requireUiPermission(ctx, 'devices', 2)) return;
   const database = await getDb();
   if (!database) {
     ctx.body = { success: false, error: 'Database tidak terhubung', mapped: [], unmapped: [] };
@@ -1229,7 +1229,7 @@ router.post(['/api/customer/logout', '/bot-proxy/api/customer/logout'], async ct
 
 // GET /api/config
 router.get(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_config'], async ctx => {
-  if (!requireUiPermission(ctx, 'config', 1)) return;
+  if (!requireUiPermission(ctx, 'config', 2)) return;
   const database = await getDb();
   const cfgsMap = {};
   if (database) {
@@ -1347,12 +1347,12 @@ async function proxyToWhatsApp(ctx, targetPath, method = 'GET', bodyData = null)
 }
 
 router.get(['/api/whatsapp/status', '/bot-proxy/api/whatsapp/status'], async ctx => {
-  if (!requireUiPermission(ctx, 'config', 1)) return;
+  if (!requireUiPermission(ctx, 'config', 2)) return;
   await proxyToWhatsApp(ctx, '/status', 'GET');
 });
 
 router.get(['/api/whatsapp/lid_mappings', '/bot-proxy/api/whatsapp/lid_mappings'], async ctx => {
-  if (!requireUiPermission(ctx, 'config', 1)) return;
+  if (!requireUiPermission(ctx, 'config', 2)) return;
   await proxyToWhatsApp(ctx, '/lid_mappings', 'GET');
 });
 
