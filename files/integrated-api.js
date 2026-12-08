@@ -333,7 +333,7 @@ router.all(['/api/voice-assistant/tts', '/bot-proxy/api/voice-assistant/tts', '/
 
 // POST /api/voice-assistant/ask - Endpoint Voice AI Assistant (Kompatibel 100% Billing RTRW)
 router.post(['/api/voice-assistant/ask', '/bot-proxy/api/voice-assistant/ask'], async ctx => {
-  if (!requireUiAuthentication(ctx)) return;
+  if (!requireUiPermission(ctx, 'config', 3)) return;
   const reqBody = ctx.request.body || {};
   const rawMessage = String(reqBody.message || reqBody.text || '').trim();
   if (!rawMessage) {
@@ -360,8 +360,7 @@ router.post(['/api/voice-assistant/ask', '/bot-proxy/api/voice-assistant/ask'], 
 });
 
 router.get(['/voice', '/voice.html', '/bot-proxy/voice', '/bot-proxy/voice.html', '/asisten', '/suara'], async ctx => {
-  if (!requireUiAuthentication(ctx)) return;
-  if (!requireUiAuthentication(ctx)) return ctx.redirect('/login');
+  if (!requireUiPermission(ctx, 'config', 3)) return;
   const file = path.join(PUBLIC_DIR, 'voice.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -407,7 +406,7 @@ router.get(['/donasi', '/donasi.html', '/bot-proxy/donasi'], async ctx => {
 });
 
 router.get(['/bot', '/bot.html', '/bot-proxy', '/bot-proxy/', '/bot-config', '/admin/bot'], async ctx => {
-  if (!requireUiAuthentication(ctx)) return;
+  if (!requireUiPermission(ctx, 'config', 1)) return;
   const file = path.join(PUBLIC_DIR, 'bot.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -803,8 +802,8 @@ router.get(['/api/geo/devices', '/bot-proxy/api/geo/devices'], async ctx => {
 router.get(['/api/customer/auth_config', '/bot-proxy/api/customer/auth_config'], async ctx => {
   const database = await getDb();
   let otpEnabled = true;
-  let brandName = 'ALIJAYA NET';
-  let brandPhone = '081947215703';
+  let brandName = 'GenieACS';
+  let brandPhone = '';
 
   if (database) {
     const cfgs = await database.collection('config').find({ _id: { $regex: '^agent\\.' } }).toArray();
@@ -838,8 +837,8 @@ router.post(['/api/customer/request_otp', '/bot-proxy/api/customer/request_otp']
   }
 
   let otpEnabled = true;
-  let brandName = 'ALIJAYA NET';
-  let brandPhone = '081947215703';
+  let brandName = 'GenieACS';
+  let brandPhone = '';
   let expiryMin = 5;
 
   const cfgs = await database.collection('config').find({ _id: { $regex: '^agent\\.' } }).toArray();
@@ -1707,8 +1706,8 @@ async function handleAgentCommand(reqBody) {
   const database = await getDb();
   if (!database) return { reply: '⚠️ Database GenieACS tidak terhubung.' };
 
-  let brandName = 'ALIJAYA NET';
-  let brandPhone = '081947215703';
+  let brandName = 'GenieACS';
+  let brandPhone = '';
   let geminiKey = '';
   const cfgs = await database.collection('config').find({ _id: { $regex: '^agent\\.' } }).toArray();
   for (const c of cfgs) {
@@ -2095,7 +2094,7 @@ async function handleAgentCommand(reqBody) {
 
 // POST /api/upload-logo
 router.post(['/api/upload-logo', '/bot-proxy/api/upload-logo'], async ctx => {
-  if (!requireUiAuthentication(ctx)) return;
+  if (!requireUiPermission(ctx, 'config', 3)) return;
   const req = ctx.request.body || {};
   const pubDir = path.join(__dirname, 'public');
   const metaPath = path.join(pubDir, 'custom-logo.json');
