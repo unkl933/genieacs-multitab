@@ -17,7 +17,24 @@
 #  Dibuat & Dikembangkan oleh: ALIJAYA NET (WhatsApp: 081947215703)
 # ==============================================================================
 
-set -e
+set -Eeuo pipefail
+
+UPGRADE_BACKUP_DIR=""
+UPGRADE_MUTATION_STARTED=0
+TEMP_DUMP_CONFIG=""
+cleanup_upgrade_temp() { if [[ -n "${TEMP_DUMP_CONFIG:-}" ]]; then rm -f -- "$TEMP_DUMP_CONFIG"; TEMP_DUMP_CONFIG=""; fi; }
+on_upgrade_error() {
+    local status="${1:-$?}"
+    trap - ERR INT TERM
+    cleanup_upgrade_temp
+    if [[ "${UPGRADE_MUTATION_STARTED:-0}" == "1" && -n "${UPGRADE_BACKUP_DIR:-}" && -x "${SCRIPT_DIR}/scripts/rollback-upgrade.sh" ]]; then
+        log_warn "Upgrade gagal setelah perubahan dimulai. Menjalankan rollback file/service dari backup privat..."
+        GENIEACS_ROLLBACK_CONFIRM=ROLLBACK bash "${SCRIPT_DIR}/scripts/rollback-upgrade.sh" "$UPGRADE_BACKUP_DIR" || { echo "[FATAL] Rollback otomatis gagal. Backup: $UPGRADE_BACKUP_DIR" >&2; exit 90; }
+    fi
+    exit "$status"
+}
+trap 'on_upgrade_error $?' ERR
+trap cleanup_upgrade_temp EXIT
 
 # Warna Terminal
 GREEN='\033[0;32m'
@@ -35,7 +52,7 @@ FILES_DIR="${SCRIPT_DIR}/files"
 log_info() { echo -e "${CYAN}[INFO]${NC} $1"; }
 log_success() { echo -e "${GREEN}[OK]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
-log_error() { echo -e "${RED}[ERROR]${NC} $1"; exit 1; }
+log_error() { echo -e "${RED}[ERROR]${NC} $1"; if [[ "${UPGRADE_MUTATION_STARTED:-0}" == "1" ]]; then on_upgrade_error 1; else exit 1; fi; }
 
 check_root() {
     if [[ $EUID -ne 0 ]]; then
@@ -81,312 +98,7 @@ detect_genieacs_dir() {
 #  FASE 1: FRESH INSTALL (DARI AWAL - KHUSUS SERVER BARU / ARMBIAN STB)
 # ==============================================================================
 install_fresh_server() {
-    if command -v genieacs-ui >/dev/null 2>&1 || [[ -f /opt/genieacs/genieacs.env ]]; then
-        log_error "Fresh install ditolak: host ini tampak sudah memiliki GenieACS. Jangan gunakan --fresh pada server berisi data."
-    fi
-
-    echo -e "\n${BOLD}${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${BOLD}${BLUE}║       🚀 MEMULAI FRESH INSTALL GENIEACS ALL-IN-ONE           ║${NC}"
-    echo -e "${BOLD}${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
-
-    local arch
-    arch=$(uname -m)
-    log_info "Arsitektur CPU terdeteksi: ${BOLD}${GREEN}${arch}${NC}"
-
-    # 1. Update Repositori & Paket Dasar
-    log_info "[1/7] Memperbarui repositori dan menginstal dependensi dasar..."
-    # Fix repository Debian jika ada error 404 pada backports
-    sed -i 's/^deb .*bullseye-backports/# &/' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
-    apt-get update -y
-    apt-get install -y curl wget git gnupg lsb-release build-essential libcurl4 libssl-dev logrotate rsync net-tools python3-requests python3-pymongo unzip tar ca-certificates openssl
-
-    # 2. Instalasi Node.js v20 LTS (NodeSource)
-    log_info "[2/7] Memeriksa & menginstal Node.js v20 LTS..."
-    if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d'.' -f1)" != "v20" ]; then
-        mkdir -p /etc/apt/keyrings
-        curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg --yes
-        echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_20.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list
-        apt-get update -y
-        apt-get install -y nodejs
-    fi
-    log_success "Node.js terpasang: $(node -v) | NPM: $(npm -v)"
-    [ ! -x /usr/bin/node ] && command -v node >/dev/null 2>&1 && ln -sf "$(which node)" /usr/bin/node
-
-    # 3. Instalasi MongoDB Kompatibel ARM64 (Bebas 'Illegal Instruction' di STB)
-    log_info "[3/7] Menyiapkan MongoDB 4.4 Universal (Ramah STB & Bebas Crash)..."
-    
-    if ! id mongodb >/dev/null 2>&1; then
-        useradd --system --no-create-home --user-group mongodb || true
-    fi
-    mkdir -p /var/lib/mongodb /var/log/mongodb /var/log.ext/mongodb 2>/dev/null || true
-    chown -R mongodb:mongodb /var/lib/mongodb /var/log/mongodb /var/log.ext/mongodb 2>/dev/null || true
-
-    local need_mongo_install=0
-    if ! command -v mongod >/dev/null 2>&1; then
-        need_mongo_install=1
-    elif ! mongod --version >/dev/null 2>&1; then
-        log_warn "Binary mongod yang ada tidak kompatibel (Illegal instruction). Menginstal ulang versi stabil..."
-        systemctl stop mongod 2>/dev/null || true
-        pkill -9 -f mongod 2>/dev/null || true
-        rm -f /usr/bin/mongo* /usr/local/bin/mongo*
-        need_mongo_install=1
-    fi
-
-    if [[ "$need_mongo_install" -eq 1 ]]; then
-        # Cek libssl1.1 (Dibutuhkan MongoDB 4.4 pada Debian 11/12 & Ubuntu 22+)
-        if ! ldconfig -p 2>/dev/null | grep -q "libssl.so.1.1"; then
-            log_info "Memasang dependensi libssl1.1..."
-            if [[ "$arch" == "aarch64" || "$arch" == "arm64" ]]; then
-                wget -q http://ports.ubuntu.com/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_arm64.deb -O /tmp/libssl1.1.deb || true
-            else
-                wget -q http://security.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb -O /tmp/libssl1.1.deb || true
-            fi
-            if [[ -f /tmp/libssl1.1.deb ]]; then
-                dpkg -i /tmp/libssl1.1.deb || apt-get install -fy || true
-                rm -f /tmp/libssl1.1.deb
-            fi
-        fi
-
-        # Unduh MongoDB binary resmi v4.4.18 (ARMv8.0 kompatibel 100%)
-        local mongo_url
-        if [[ "$arch" == "aarch64" || "$arch" == "arm64" ]]; then
-            mongo_url="https://fastdl.mongodb.org/linux/mongodb-linux-aarch64-ubuntu2004-4.4.18.tgz"
-        else
-            mongo_url="https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2004-4.4.18.tgz"
-        fi
-
-        log_info "Mengunduh MongoDB 4.4.18 dari: ${mongo_url}"
-        wget -c "$mongo_url" -O /tmp/mongodb.tgz
-        tar -zxvf /tmp/mongodb.tgz -C /tmp/
-        cp -f /tmp/mongodb-*/bin/* /usr/bin/ 2>/dev/null || true
-        rm -rf /tmp/mongodb*
-        chmod +x /usr/bin/mongo* 2>/dev/null || true
-
-        if ! mongod --version >/dev/null 2>&1; then
-            log_warn "Fallback: Menginstal mongodb dari paket apt..."
-            apt-get update -y && apt-get install -y mongodb || true
-        fi
-    fi
-
-    log_success "MongoDB terverifikasi: $(mongod --version 2>/dev/null | head -n1 || echo 'MongoDB')"
-
-    # Konfigurasi /etc/mongod.conf yang hemat RAM (Cache 0.25GB untuk STB 1GB/2GB)
-    cat << 'EOF' > /etc/mongod.conf
-# mongod.conf - Dioptimasi untuk Armbian STB oleh ALIJAYA-NET
-storage:
-  dbPath: /var/lib/mongodb
-  journal:
-    enabled: true
-  wiredTiger:
-    engineConfig:
-      cacheSizeGB: 0.25
-
-systemLog:
-  destination: file
-  logAppend: true
-  path: /var/log/mongodb/mongod.log
-
-net:
-  port: 27017
-  bindIp: 127.0.0.1
-
-processManagement:
-  timeZoneInfo: /usr/share/zoneinfo
-
-security:
-  authorization: enabled
-EOF
-
-    # Proteksi folder Armbian ramlog / zram saat reboot
-    mkdir -p /etc/tmpfiles.d
-    cat << 'EOF' > /etc/tmpfiles.d/genieacs-mongodb.conf
-d /var/log/mongodb 0755 mongodb mongodb -
-d /run/mongodb 0755 mongodb mongodb -
-d /var/lib/mongodb 0755 mongodb mongodb -
-d /var/log/genieacs 0775 genieacs genieacs -
-d /opt/genieacs/ext 0775 genieacs genieacs -
-EOF
-    systemd-tmpfiles --create /etc/tmpfiles.d/genieacs-mongodb.conf 2>/dev/null || true
-
-    # Buat systemd service mongod
-    cat << 'EOF' > /lib/systemd/system/mongod.service
-[Unit]
-Description=MongoDB Database Server
-Documentation=https://docs.mongodb.org/manual
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=mongodb
-Group=mongodb
-EnvironmentFile=-/etc/default/mongod
-PermissionsStartOnly=true
-ExecStartPre=/usr/bin/install -d -m 0755 -o mongodb -g mongodb /var/log/mongodb /run/mongodb /var/lib/mongodb
-ExecStart=/usr/bin/mongod --config /etc/mongod.conf
-PIDFile=/run/mongodb/mongod.pid
-Restart=always
-RestartSec=3
-LimitFSIZE=infinity
-LimitCPU=infinity
-LimitAS=infinity
-LimitNOFILE=64000
-LimitNPROC=64000
-LimitMEMLOCK=infinity
-TasksMax=infinity
-TasksAccounting=false
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-    systemctl daemon-reload
-    systemctl enable mongod
-
-    # Inisialisasi User genie:genie di MongoDB
-    log_info "Menginisialisasi user database 'genie:genie'..."
-    systemctl stop mongod 2>/dev/null || true
-    pkill -9 -f mongod 2>/dev/null || true
-    sleep 1
-    chown -R mongodb:mongodb /var/lib/mongodb /var/log/mongodb /var/log.ext/mongodb 2>/dev/null || true
-
-    su - mongodb -s /bin/bash -c "mongod --dbpath /var/lib/mongodb --bind_ip 127.0.0.1 --port 27017 --fork --logpath /var/log/mongodb/init.log" 2>/dev/null || \
-    mongod --dbpath /var/lib/mongodb --bind_ip 127.0.0.1 --port 27017 --fork --logpath /var/log/mongodb/init.log 2>/dev/null || true
-    sleep 3
-
-    # Buat / update user genie di database genieacs
-    python3 - << 'EOF' 2>/dev/null || true
-import pymongo
-for admin_uri in ["mongodb://127.0.0.1:27017/admin"]:
-    try:
-        c = pymongo.MongoClient(admin_uri, serverSelectionTimeoutMS=2000)
-        db = c["genieacs"]
-        try:
-            db.command("createUser", "genie", pwd="genie", roles=[{"role": "readWrite", "db": "genieacs"}, {"role": "dbAdmin", "db": "genieacs"}])
-            print("[OK] User genie berhasil dibuat.")
-        except Exception:
-            db.command("updateUser", "genie", roles=[{"role": "readWrite", "db": "genieacs"}, {"role": "dbAdmin", "db": "genieacs"}])
-            print("[OK] User genie berhasil diperbarui.")
-        break
-    except Exception as e:
-        pass
-EOF
-
-    pkill -9 -f mongod 2>/dev/null || true
-    sleep 2
-    systemctl restart mongod
-    log_success "MongoDB aktif dengan otentikasi user 'genie'."
-
-    # 4. Instalasi GenieACS Core v1.2.13 via NPM
-    log_info "[4/7] Memasang GenieACS v1.2.13 secara global..."
-    /usr/bin/npm install -g genieacs@1.2.13 --unsafe-perm=true --prefix /usr 2>/dev/null || \
-    npm install -g genieacs@1.2.13 --unsafe-perm=true --prefix /usr 2>/dev/null || \
-    npm install -g genieacs@1.2.13 --unsafe-perm=true
-
-    # Symlink binaries
-    for mod in "cwmp" "nbi" "fs" "ui"; do
-        BIN_LOC=""
-        if [ -x "/usr/bin/genieacs-${mod}" ]; then
-            BIN_LOC="/usr/bin/genieacs-${mod}"
-        elif [ -x "/usr/local/bin/genieacs-${mod}" ]; then
-            BIN_LOC="/usr/local/bin/genieacs-${mod}"
-        fi
-        if [ -n "$BIN_LOC" ]; then
-            [ "$BIN_LOC" != "/usr/bin/genieacs-${mod}" ] && ln -sf "$BIN_LOC" "/usr/bin/genieacs-${mod}"
-            [ "$BIN_LOC" != "/usr/local/bin/genieacs-${mod}" ] && ln -sf "$BIN_LOC" "/usr/local/bin/genieacs-${mod}"
-        fi
-        chmod +x "/usr/bin/genieacs-${mod}" 2>/dev/null || true
-    done
-
-    # Buat user sistem genieacs
-    if ! id genieacs >/dev/null 2>&1; then
-        useradd --system --no-create-home --user-group genieacs || true
-    fi
-
-    # Buat direktori kerja & konfigurasi
-    mkdir -p /opt/genieacs/ext /var/log/genieacs /var/log.ext/genieacs 2>/dev/null || true
-    chown -R genieacs:genieacs /opt/genieacs /var/log/genieacs /var/log.ext/genieacs 2>/dev/null || true
-    chmod -R 775 /var/log/genieacs /var/log.ext/genieacs 2>/dev/null || true
-
-    # Generate JWT Secret acak
-    local jwt_secret
-    jwt_secret=$(head /dev/urandom 2>/dev/null | tr -dc A-Za-z0-9 | head -c 64 || openssl rand -hex 32)
-
-    cat << EOF > /opt/genieacs/genieacs.env
-GENIEACS_CWMP_ACCESS_LOG_FILE=/var/log/genieacs/genieacs-cwmp-access.log
-GENIEACS_NBI_ACCESS_LOG_FILE=/var/log/genieacs/genieacs-nbi-access.log
-GENIEACS_FS_ACCESS_LOG_FILE=/var/log/genieacs/genieacs-fs-access.log
-GENIEACS_UI_ACCESS_LOG_FILE=/var/log/genieacs/genieacs-ui-access.log
-GENIEACS_DEBUG_FILE=/var/log/genieacs/genieacs-debug.yaml
-NODE_OPTIONS=--enable-source-maps
-GENIEACS_EXT_DIR=/opt/genieacs/ext
-GENIEACS_UI_JWT_SECRET=${jwt_secret}
-GENIEACS_MONGODB_CONNECTION_URL=mongodb://genie:genie@127.0.0.1:27017/genieacs
-EOF
-    chown genieacs:genieacs /opt/genieacs/genieacs.env
-    chmod 600 /opt/genieacs/genieacs.env
-
-    # 5. Pasang systemd service GenieACS standard
-    log_info "[5/7] Memasang file service systemd GenieACS..."
-    local modules=("cwmp" "nbi" "fs" "ui")
-    for mod in "${modules[@]}"; do
-        cat << EOF > /etc/systemd/system/genieacs-${mod}.service
-[Unit]
-Description=GenieACS ${mod^^}
-After=network.target mongod.service
-Wants=mongod.service
-
-[Service]
-User=genieacs
-Group=genieacs
-EnvironmentFile=/opt/genieacs/genieacs.env
-PermissionsStartOnly=true
-ExecStartPre=/usr/bin/install -d -m 0775 -o genieacs -g genieacs /var/log/genieacs /opt/genieacs/ext
-ExecStart=/usr/bin/genieacs-${mod}
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-EOF
-    done
-
-    systemctl daemon-reload
-    systemctl enable genieacs-cwmp genieacs-nbi genieacs-fs genieacs-ui
-    systemctl restart genieacs-cwmp genieacs-nbi genieacs-fs genieacs-ui
-    log_success "Service inti GenieACS berhasil dipasang dan diaktifkan."
-
-    # 6. Proteksi Anti-Disk Penuh (Logrotate & Ramlog)
-    log_info "[6/7] Menyiapkan proteksi Anti-Disk Penuh (Logrotate & Ramlog)..."
-    cat << 'EOF' > /etc/logrotate.d/genieacs
-/var/log/genieacs/*.log /var/log.ext/genieacs/*.log /var/log.hdd/genieacs/*.log {
-    daily
-    size 10M
-    rotate 5
-    compress
-    delaycompress
-    missingok
-    notifempty
-    create 0644 genieacs genieacs
-    sharedscripts
-    postrotate
-        systemctl reload-or-try-restart genieacs-cwmp genieacs-nbi genieacs-fs genieacs-ui 2>/dev/null || true
-    endscript
-}
-EOF
-
-    if [[ -f /etc/default/armbian-ramlog ]]; then
-        sed -i 's/# --delete/--delete/g' /etc/default/armbian-ramlog
-        sed -i 's/SIZE=.*/SIZE=50M/g' /etc/default/armbian-ramlog
-        log_success "Armbian-ramlog dioptimasi (--delete aktif, maks 50M)."
-    fi
-
-    if [[ -f /etc/systemd/journald.conf ]]; then
-        sed -i 's/#SystemMaxUse=.*/SystemMaxUse=50M/g' /etc/systemd/journald.conf
-        sed -i 's/SystemMaxUse=.*/SystemMaxUse=50M/g' /etc/systemd/journald.conf
-    fi
-
-    # 7. Lanjut ke proses injeksi modul All-in-One
-    upgrade_existing_server
+    log_error "Mode --fresh dinonaktifkan pada branch server-compat. Gunakan installer fresh terpisah pada host baru yang benar-benar kosong."
 }
 
 # ==============================================================================
@@ -411,6 +123,19 @@ upgrade_existing_server() {
     if [[ -L "$g_dir" || -L "$g_dir/public" || -L "$g_dir/bin" || -L /opt/genieacs-agent || -L /etc/systemd/system/genieacs-ui.service.d ]]; then
         log_error "Ditemukan symlink pada direktori target; hentikan agar backup/rollback tidak mengikuti path di luar allowlist."
     fi
+    local target
+    for target in \
+      "$g_dir/integrated-api.js" "$g_dir/public/app.js" "$g_dir/public/app.css" \
+      "$g_dir/public/bot.html" "$g_dir/public/peta.html" "$g_dir/public/mywifi.html" \
+      "$g_dir/public/donasi.html" "$g_dir/public/voice.html" "$g_dir/bin/genieacs-ui" \
+      "$g_dir/bin/genieacs-ui.server-compat.bak" "/opt/genieacs/genieacs.env" \
+      "/etc/systemd/system/genieacs-whatsapp.service" "/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" \
+      "/usr/local/bin/set-bot" "/opt/genieacs-agent/whatsapp.env" \
+      "/opt/genieacs-agent/whatsapp-bot.mjs" "/opt/genieacs-agent/waLidStore.mjs" \
+      "/opt/genieacs-agent/package.json" "/opt/genieacs-agent/package-lock.json" \
+      "/opt/genieacs-agent/set-bot.py" "/opt/genieacs-agent/node_modules" "/opt/genieacs-agent/ui-deps"; do
+      [[ ! -L "$target" ]] || log_error "Target file/directory berupa symlink: $target. Tidak ada perubahan."
+    done
 
     # 2. Preflight ketat sebelum menyentuh file produksi.
     log_info "Memeriksa kompatibilitas GenieACS 1.2.16 dan anchor UI (dry-run)..."
@@ -436,10 +161,12 @@ upgrade_existing_server() {
         log_error "URI MongoDB tidak tersedia/valid di environment. Tidak ada perubahan produksi."
     fi
     dump_config="$backup_dir/mongodump.yml"
+    TEMP_DUMP_CONFIG="$dump_config"
     MONGO_URI="$mongo_conn" node -e 'process.stdout.write("uri: " + JSON.stringify(process.env.MONGO_URI) + "\n")' > "$dump_config"
     chmod 600 "$dump_config"
     if ! mongodump --config="$dump_config" --archive="$backup_dir/genieacs.archive.gz" --gzip --quiet; then
         rm -f "$dump_config"
+        TEMP_DUMP_CONFIG=""
         log_error "Backup MongoDB gagal. Tidak ada file produksi yang diubah."
     fi
     if [[ ! -s "$backup_dir/genieacs.archive.gz" ]]; then
@@ -452,6 +179,7 @@ upgrade_existing_server() {
         log_error "Validasi arsip MongoDB gagal. Tidak ada file produksi yang diubah."
     fi
     rm -f "$dump_config"
+    TEMP_DUMP_CONFIG=""
     log_success "Backup database MongoDB berhasil dibuat dan lolos validasi dry-run (arsip privat)."
     # Manifest mencatat file yang ada maupun belum ada agar rollback tidak menebak.
     printf 'GENIEACS_DIR=%s\n' "$g_dir" > "$backup_dir/metadata"
@@ -483,6 +211,7 @@ upgrade_existing_server() {
     for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
         backup_item "genieacs:$rel" "${g_dir}/$rel" "$rel"
     done
+    backup_item "genieacs:bin/genieacs-ui.server-compat.bak" "${g_dir}/bin/genieacs-ui.server-compat.bak" "bin/genieacs-ui.server-compat.bak"
     backup_item "config:genieacs.env" /opt/genieacs/genieacs.env genieacs.env
     backup_item "service:whatsapp" /etc/systemd/system/genieacs-whatsapp.service genieacs-whatsapp.service
     backup_item "dropin:ui-token" /etc/systemd/system/genieacs-ui.service.d/agent-token.conf genieacs-ui.service.d/agent-token.conf
@@ -496,6 +225,8 @@ upgrade_existing_server() {
         "$(systemctl is-active genieacs-ui.service 2>/dev/null || true)" \
         > "$backup_dir/service-state"
     log_success "Backup privat dibuat di: $backup_dir"
+    UPGRADE_BACKUP_DIR="$backup_dir"
+    UPGRADE_MUTATION_STARTED=1
 
     # 3. Salin file router native integrated-api.js
     log_info "Menyalin file router integrated-api.js..."
@@ -648,9 +379,9 @@ upgrade_existing_server() {
 # ==============================================================================
 check_root
 
-if [[ "$1" == "--fresh" || "$1" == "-f" ]]; then
+if [[ "${1:-}" == "--fresh" || "${1:-}" == "-f" ]]; then
     install_fresh_server
-elif [[ "$1" == "--upgrade" || "$1" == "-u" ]]; then
+elif [[ "${1:-}" == "--upgrade" || "${1:-}" == "-u" ]]; then
     upgrade_existing_server
 else
     clear 2>/dev/null || true
