@@ -439,6 +439,17 @@ upgrade_existing_server() {
     log_info "Memasang dependensi WhatsApp Bot (Baileys, Pino, QR)..."
     (cd /opt/genieacs-agent && npm install --production 2>/dev/null || npm install @whiskeysockets/baileys pino qrcode qrcode-terminal --ignore-scripts --no-audit --no-fund 2>/dev/null || true)
 
+    # Buat token internal acak tanpa menampilkan atau memasukkan nilainya ke argumen proses.
+    local genieacs_env="/opt/genieacs/genieacs.env"
+    if [[ ! -f "$genieacs_env" ]]; then
+        log_error "File environment GenieACS tidak ditemukan: $genieacs_env"
+    fi
+    if ! grep -q '^GENIEACS_AGENT_API_TOKEN=' "$genieacs_env"; then
+        printf '\\nGENIEACS_AGENT_API_TOKEN=%s\\n' "$(openssl rand -hex 32)" >> "$genieacs_env"
+    fi
+    chmod 600 "$genieacs_env"
+    chown genieacs:genieacs "$genieacs_env"
+
     # Worker WhatsApp tidak memerlukan hak root; berikan akses tulis hanya ke direktori agent.
     if ! id genieacs >/dev/null 2>&1; then
         log_error "User sistem 'genieacs' tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
