@@ -897,7 +897,7 @@ router.post(['/api/customer/request_otp', '/bot-proxy/api/customer/request_otp']
     return;
   }
 
-  const otp = String(Math.floor(1000 + Math.random() * 9000));
+  const otp = String(crypto.randomInt(1000, 10000));
   await database.collection('customer_otps').updateOne(
     { _id: lookupKey },
     {
@@ -906,6 +906,7 @@ router.post(['/api/customer/request_otp', '/bot-proxy/api/customer/request_otp']
         otp,
         expires: new Date(now + (expiryMin * 60 * 1000)),
         resendAfter: new Date(now + 45000),
+        attempts: 0,
         deviceId: dev._id
       }
     },
@@ -964,6 +965,18 @@ router.post(['/api/customer/verify_otp', '/bot-proxy/api/customer/verify_otp'], 
   }
 
   if (stored.otp !== inputOtp) {
+    const nextAttempts = Number(stored.attempts || 0) + 1;
+    if (nextAttempts >= 5) {
+      await database.collection('customer_otps').deleteOne({ _id: lookupKey });
+      ctx.status = 429;
+      ctx.body = { success: false, error: 'Batas percobaan OTP tercapai. Silakan minta kode baru.' };
+      return;
+    }
+    await database.collection('customer_otps').updateOne(
+      { _id: lookupKey },
+      { $set: { attempts: nextAttempts } }
+    );
+    ctx.status = 401;
     ctx.body = { success: false, error: 'Kode OTP yang Anda masukkan salah. Periksa kembali WhatsApp Anda.' };
     return;
   }
