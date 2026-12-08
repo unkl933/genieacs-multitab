@@ -56,7 +56,7 @@ jobs:
           grep -q 'mongodump --config=' install.sh
           grep -q 'manifest.tsv' install.sh
           grep -q 'service-state' install.sh
-          grep -q 'agent:ui-deps' install.sh
+          grep -q 'whatsapp.env node_modules ui-deps' install.sh
           grep -q 'npm install --prefix "$ui_deps"' install.sh
           grep -q 'NODE_PATH=/opt/genieacs-agent/ui-deps/node_modules' install.sh
           grep -q 'systemctl stop genieacs-ui.service' scripts/rollback-upgrade.sh
