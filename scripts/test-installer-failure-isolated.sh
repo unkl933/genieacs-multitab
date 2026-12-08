@@ -167,6 +167,7 @@ if [[ "$success_status" -ne 0 ]]; then
   echo "FAIL: isolated successful upgrade path returned $success_status" >&2
   exit 1
 fi
+set -x
 grep -q 'INSTALASI / UPGRADE ALL-IN-ONE BERHASIL 100%' "$tmp/install-success.out"
 grep -q 'integratedRouter' "$g_dir/bin/genieacs-ui"
 test -s "$g_dir/integrated-api.js"
