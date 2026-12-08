@@ -72,7 +72,9 @@ The existing upgrade installer is not approved for production use until its file
 - Added GenieACS UI-session checks to administrative map, bot configuration, WhatsApp, and logo endpoints. Voice assistant commands now require an authenticated UI session.
 - Redacted Telegram and Gemini credentials from bot-config GET responses. Empty secret fields no longer erase stored values.
 - Added a private bearer token for the WhatsApp-to-agent API. The installer generates it in the protected GenieACS environment file without printing it.
-- Changed the WhatsApp systemd worker from root to the unprivileged `genieacs` account with restricted filesystem access.
+- Added the missing `waLidStore.mjs` module required by the WhatsApp worker and ensured the installer copies it.
+- Changed the WhatsApp systemd worker from root to the unprivileged `genieacs` account with restricted filesystem access. Removed the upstream hardcoded administrator phone number; the admin list must be configured by the operator.
+- Hardened Wi-Fi portal OTP verification with cryptographic code generation, a five-attempt limit, and TTL indexes matching the actual session/OTP expiry fields.
 - Disabled the legacy web updater endpoints that fetched/reset `origin/main` and ran the installer automatically.
 - The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight before copying integration files, and creates a private backup before replacing files.
 - Removed automatic stopping of a legacy agent service and removed the global Git safe-directory wildcard / automatic repository copy.
@@ -81,6 +83,7 @@ The existing upgrade installer is not approved for production use until its file
 
 - Compatibility branch created from `main`; `main` remains unchanged.
 - Repository changes are prepared but have not been installed on the server.
+- GitHub Actions syntax checks passed on Node.js 24. A Baileys dependency import smoke test is being checked separately.
 - The read-only preflight must be run on the actual host before deployment.
 - The exact GenieACS 1.2.16 UI anchor, MongoDB driver/server versions, and whether the running GenieACS Koa context populates `ctx.state.user.username` still need verification.
 - Node.js 24 compatibility of Baileys and the full UI/API integration still needs runtime testing.
