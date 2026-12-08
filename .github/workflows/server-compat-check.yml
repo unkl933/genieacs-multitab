@@ -61,6 +61,8 @@ jobs:
           grep -q 'mongorestore --config=.*--dryRun' install.sh
           grep -q 'Lokasi GenieACS di luar allowlist' install.sh
           grep -q 'Menolak direktori target berupa symlink' scripts/rollback-upgrade.sh
+          grep -q 'assert_no_symlink_parents' scripts/rollback-upgrade.sh
+          grep -q 'Menolak parent path berupa symlink' scripts/rollback-upgrade.sh
           grep -q 'whatsapp.env node_modules ui-deps' install.sh
           grep -q 'npm install --prefix "$ui_deps"' install.sh
           grep -q 'NODE_PATH=/opt/genieacs-agent/ui-deps/node_modules' install.sh
