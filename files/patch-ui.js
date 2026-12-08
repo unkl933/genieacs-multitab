@@ -27,6 +27,9 @@ function patchUi(genieacsDir) {
   const occurrences = original.split(targetAnchor).length - 1;
 
   if (alreadyPatched) {
+    // Earlier builds preserved a restrictive 0700 mode from the original
+    // npm executable. The systemd service runs as "genieacs", not root.
+    if (APPLY) fs.chmodSync(binUiPath, 0o755);
     console.log('[Skip] Router integrasi sudah terdeteksi pada bin/genieacs-ui.');
     return;
   }
@@ -66,6 +69,8 @@ function patchUi(genieacsDir) {
   const tempPath = `${binUiPath}.server-compat.tmp`;
   fs.writeFileSync(tempPath, updated, { encoding: 'utf8', mode });
   fs.renameSync(tempPath, binUiPath);
+  // The patched executable must remain runnable by the genieacs service user.
+  fs.chmodSync(binUiPath, 0o755);
   console.log('[Sukses] Patch UI GenieACS 1.2.16 diterapkan secara atomik pada router Se.');
 }
 
