@@ -139,6 +139,31 @@ upgrade_existing_server() {
       [[ ! -L "$target" ]] || log_error "Target file/directory berupa symlink: $target. Tidak ada perubahan."
     done
 
+    # Reject symlinked parent components as well as symlink leaves. A safe
+    # filename beneath a redirected /opt, /etc/systemd, or /usr/local path
+    # would otherwise still write outside the intended host directories.
+    assert_no_symlink_parents() {
+        local path="$1" parent
+        parent="$(dirname "$path")"
+        while [[ "$parent" != "/" ]]; do
+            [[ ! -L "$parent" ]] || log_error "Parent target berupa symlink: $parent. Tidak ada perubahan."
+            parent="$(dirname "$parent")"
+        done
+    }
+    for target in \
+      "$g_dir/integrated-api.js" "$g_dir/public/app.js" "$g_dir/public/app.css" \
+      "$g_dir/public/bot.html" "$g_dir/public/peta.html" "$g_dir/public/mywifi.html" \
+      "$g_dir/public/donasi.html" "$g_dir/public/voice.html" "$g_dir/bin/genieacs-ui" \
+      "$g_dir/bin/genieacs-ui.server-compat.bak" "$g_dir/bin/genieacs-ui.server-compat.tmp" \
+      "/opt/genieacs/genieacs.env" "/opt/genieacs-agent/whatsapp.env" \
+      "/opt/genieacs-agent/whatsapp-bot.mjs" "/opt/genieacs-agent/waLidStore.mjs" \
+      "/opt/genieacs-agent/package.json" "/opt/genieacs-agent/package-lock.json" \
+      "/opt/genieacs-agent/set-bot.py" "/opt/genieacs-agent/node_modules" "/opt/genieacs-agent/ui-deps" \
+      "/etc/systemd/system/genieacs-whatsapp.service" "/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" \
+      "/usr/local/bin/set-bot"; do
+        assert_no_symlink_parents "$target"
+    done
+
     # 2. Preflight ketat sebelum menyentuh file produksi.
     log_info "Memeriksa kompatibilitas GenieACS 1.2.16 dan anchor UI (dry-run)..."
     node "${FILES_DIR}/patch-ui.js" "${g_dir}" || log_error "Preflight UI gagal. Tidak ada file integrasi yang disalin."
