@@ -45,7 +45,7 @@ echo "PERHATIAN: rollback ini memulihkan file dan service, bukan mengembalikan d
 validate_item() {
   local key="$1" state="$2" rel="$3" expected=""
   case "$key" in
-    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui) expected="${key#genieacs:}" ;;
+    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui|genieacs:bin/genieacs-ui.server-compat.bak) expected="${key#genieacs:}" ;;
     config:genieacs.env) expected="genieacs.env" ;;
     service:whatsapp) expected="genieacs-whatsapp.service" ;;
     dropin:ui-token) expected="genieacs-ui.service.d/agent-token.conf" ;;
@@ -196,7 +196,11 @@ case "$ui_active_check" in active|inactive|failed|activating|deactivating|"") ;;
 }
 
 echo "Validasi manifest selesai; belum ada file yang diubah."
-read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
+if [[ "${GENIEACS_ROLLBACK_CONFIRM:-}" == "ROLLBACK" ]]; then
+  confirm=ROLLBACK
+else
+  read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
+fi
 [[ "$confirm" == "ROLLBACK" ]] || { echo "Dibatalkan."; exit 0; }
 
 while IFS='|' read -r state key rel; do
@@ -209,11 +213,13 @@ whatsapp_enabled="$(sed -n 's/^whatsapp_enabled=//p' "$state_file" | head -n1)"
 whatsapp_active="$(sed -n 's/^whatsapp_active=//p' "$state_file" | head -n1)"
 ui_active="$(sed -n 's/^ui_active=//p' "$state_file" | head -n1)"
 systemctl daemon-reload
-if [[ "$whatsapp_enabled" == "enabled" || "$whatsapp_enabled" == "enabled-runtime" ]]; then
-  systemctl enable genieacs-whatsapp.service
-else
-  systemctl disable genieacs-whatsapp.service 2>/dev/null || true
-fi
+case "$whatsapp_enabled" in
+  masked) systemctl mask genieacs-whatsapp.service ;;
+  enabled) systemctl enable genieacs-whatsapp.service ;;
+  enabled-runtime) systemctl enable --runtime genieacs-whatsapp.service ;;
+  disabled) systemctl disable genieacs-whatsapp.service 2>/dev/null || true ;;
+  *) : ;;
+esac
 if [[ "$whatsapp_active" == "active" ]]; then
   systemctl restart genieacs-whatsapp.service
 else
