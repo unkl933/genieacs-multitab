@@ -507,7 +507,7 @@ upgrade_existing_server() {
     # Pasang service systemd WhatsApp
     cp -f "${FILES_DIR}/systemd/genieacs-whatsapp.service" /etc/systemd/system/genieacs-whatsapp.service
     systemctl daemon-reload
-    systemctl enable --now genieacs-whatsapp.service || log_error "WhatsApp service gagal diaktifkan; periksa journalctl -u genieacs-whatsapp."
+    systemctl enable genieacs-whatsapp.service && systemctl restart genieacs-whatsapp.service || log_error "WhatsApp service gagal diaktifkan; periksa journalctl -u genieacs-whatsapp."
     log_success "WhatsApp service berhasil diaktifkan."
 
     # 7. Pasang CLI Helper set-bot (jika file tersedia)
