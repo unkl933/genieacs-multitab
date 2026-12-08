@@ -33,3 +33,9 @@ jobs:
           node --check files/integrated-api.js
           node --check files/whatsapp/whatsapp-bot.mjs
           node --check files/whatsapp/waLidStore.mjs
+
+      - name: Smoke-test WhatsApp dependencies on Node 24
+        working-directory: files/whatsapp
+        run: |
+          npm install --no-audit --no-fund
+          node --input-type=module -e "await import('@whiskeysockets/baileys'); console.log('Baileys import OK on Node 24')"
