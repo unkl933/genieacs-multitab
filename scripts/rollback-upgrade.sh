@@ -124,10 +124,16 @@ done < "$manifest"
 restore_directory_state() {
   local key="$1" target="$2" state="${directory_states[$key]}"
   if [[ "$state" == "ABSENT" ]]; then
-    rmdir "$target" 2>/dev/null || {
-      [[ ! -e "$target" ]] || { echo "Tidak dapat menghapus direktori baru: $target" >&2; return 1; }
-    }
-    echo "[REMOVE DIR] $target (sebelumnya tidak ada)"
+    if [[ -d "$target" ]]; then
+      if rmdir "$target" 2>/dev/null; then
+        echo "[REMOVE DIR] $target (sebelumnya tidak ada)"
+      else
+        # Pertahankan data baru yang dibuat setelah instalasi, misalnya sesi Baileys.
+        echo "[WARN] $target tetap ada karena tidak kosong; isi baru dipertahankan." >&2
+      fi
+    else
+      echo "[REMOVE DIR] $target (sudah tidak ada)"
+    fi
   else
     local uid gid mode
     IFS='|' read -r _ uid gid mode <<< "$state"
