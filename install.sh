@@ -387,7 +387,7 @@ upgrade_existing_server() {
 
     # 9. Seed Database MongoDB (39 VirtualParameters, Presets, Provisions, ODP)
     log_info "Mengimpor 39 VirtualParameters, Presets, dan struktur ODP..."
-    GENIEACS_MONGODB_CONNECTION_URL="${mongo_conn}" node "${FILES_DIR}/seed-mongo.js" "" "${g_dir}" || log_warn "Seeding database dilewati (dokumen yang sudah ada tidak ditimpa)."
+    GENIEACS_MONGODB_CONNECTION_URL="${mongo_conn}" node "${FILES_DIR}/seed-mongo.js" "" "${g_dir}" || log_warn "Seeding database tidak selesai; periksa log. Dokumen custom tetap dipertahankan."
 
     # Update otomatis dari UI dinonaktifkan; repo tidak disalin ke /opt dan git safe.directory tidak diubah.
 
