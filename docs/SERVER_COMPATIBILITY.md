@@ -10,7 +10,8 @@ This fork is being adapted for the existing BM/GenieACS host. This document is t
 | Node.js | v24.22.3 |
 | npm | 11.19.1 |
 | GenieACS | 1.2.16 (build 26032938e9) |
-| MongoDB | Already installed and running; exact server/driver versions must be checked before rollout |
+| MongoDB server | 8.0.38 |
+| MongoDB Node driver (resolved from GenieACS) | 4.17.2 |
 | GenieACS global install | /usr/lib/node_modules/genieacs |
 | GenieACS environment | /opt/genieacs/genieacs.env |
 | Extensions | /opt/genieacs/ext |
@@ -69,14 +70,16 @@ The existing upgrade installer is not approved for production use until its file
 - Made the UI patcher strict for GenieACS 1.2.16, exact single-anchor only, backup-first, atomic, and dry-run by default. It no longer uses the fallback insertion point.
 - Changed MongoDB seeding to insert missing documents only. Existing VirtualParameters, Presets, Provisions, and UI config documents are not overwritten.
 - Removed the hardcoded `genie:genie` MongoDB fallback and stopped passing the MongoDB URI as a process argument.
-- Added GenieACS UI-session checks to administrative map, bot configuration, WhatsApp, and logo endpoints. Voice assistant commands now require an authenticated UI session.
+- Added GenieACS UI-session and role-permission checks to map/ODP read-write endpoints, bot configuration, WhatsApp administration, voice-assistant commands, and logo uploads. Checks use the native `ctx.state.authorizer.hasAccess(resource, level)` permission model (read level 1, write level 3).
 - Redacted Telegram and Gemini credentials from bot-config GET responses. Empty secret fields no longer erase stored values.
 - Added a private bearer token for the WhatsApp-to-agent API. The installer generates it in the protected GenieACS environment file without printing it.
 - Added the missing `waLidStore.mjs` module required by the WhatsApp worker and ensured the installer copies it.
 - Changed the WhatsApp systemd worker from root to the unprivileged `genieacs` account with restricted filesystem access. Removed the upstream hardcoded administrator phone number; the admin list must be configured by the operator.
 - Hardened Wi-Fi portal OTP verification with cryptographic code generation, a five-attempt limit, and TTL indexes matching the actual session/OTP expiry fields.
+- Changed MyWiFi customer sessions to HttpOnly, SameSite=Strict cookies; removed token exposure through localStorage, custom JavaScript headers, and URL query parameters.
 - Disabled the legacy web updater endpoints that fetched/reset `origin/main` and ran the installer automatically.
-- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight before copying integration files, and creates a private backup before replacing files.
+- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight, requires `mongodump`, and creates a private MongoDB archive plus file/config backups before replacing integration files. If the database backup fails, the installer stops before modifying production files.
+- The installer now changes ownership/permissions only on the seven copied frontend files, not every file in GenieACS `public/`.
 - Removed automatic stopping of a legacy agent service and removed the global Git safe-directory wildcard / automatic repository copy.
 
 ## Current status
@@ -85,6 +88,8 @@ The existing upgrade installer is not approved for production use until its file
 - Repository changes are prepared but have not been installed on the server.
 - GitHub Actions passed on Node.js 24: shell syntax checks, JavaScript syntax checks, npm dependency installation, and Baileys import smoke test.
 - The read-only preflight must be run on the actual host before deployment.
-- The exact GenieACS 1.2.16 UI anchor, MongoDB driver/server versions, and whether the running GenieACS Koa context populates `ctx.state.user.username` still need verification.
+- The exact GenieACS 1.2.16 UI anchor and MongoDB driver/server versions are verified from the host. GenieACS 1.2.16 source confirms `ctx.state.user`, `ctx.state.authorizer`, and `authorizer.hasAccess(resource, level)` are populated by the UI middleware.
+- The production host still needs a read-only check for `mongodump` availability/version before an upgrade can proceed.
 - Node.js 24 compatibility of Baileys and the full UI/API integration still needs runtime testing.
+- The MongoDB archive creation path is implemented but has not yet been executed against the production database; a restore test on an isolated MongoDB instance is still required.
 - Do not deploy until the preflight output and complete diff have been reviewed. No production compatibility claim is made yet.
