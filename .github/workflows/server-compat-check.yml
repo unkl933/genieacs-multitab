@@ -95,6 +95,11 @@ jobs:
           bash -n scripts/test-rollback-isolated.sh
           sudo bash scripts/test-rollback-isolated.sh
 
+      - name: Test installer failure rollback in disposable sandbox
+        run: |
+          bash -n scripts/test-installer-failure-isolated.sh
+          sudo bash scripts/test-installer-failure-isolated.sh
+
       - name: Test MongoDB archive round-trip in disposable MongoDB 8.0
         run: |
           bash -n scripts/test-mongodb-archive.sh
