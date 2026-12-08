@@ -153,3 +153,38 @@ backup_count="$(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -nam
 while IFS= read -r backup; do test ! -e "$backup/mongodump.yml"; done < <(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*')
 echo "PASS: injected failures at UI dependency install and WhatsApp service restart"
 echo "      both triggered rollback; original files/configs/service state were restored."
+
+# Finally exercise the successful upgrade path with every host-facing command
+# stubbed. This confirms the transaction does not roll back a completed install.
+export FAIL_NPM=0 FAIL_WA_RESTART=0
+: > "$SYSTEMCTL_LOG"
+set +e
+bash "$repo_copy/install.sh" --upgrade >"$tmp/install-success.out" 2>&1
+success_status=$?
+set -e
+if [[ "$success_status" -ne 0 ]]; then
+  cat "$tmp/install-success.out" >&2
+  echo "FAIL: isolated successful upgrade path returned $success_status" >&2
+  exit 1
+fi
+grep -q 'INSTALASI / UPGRADE ALL-IN-ONE BERHASIL 100%' "$tmp/install-success.out"
+grep -q 'integratedRouter' "$g_dir/bin/genieacs-ui"
+test -s "$g_dir/integrated-api.js"
+test -s "$sandbox/opt/genieacs-agent/whatsapp-bot.mjs"
+test -s "$sandbox/opt/genieacs-agent/waLidStore.mjs"
+test -s "$sandbox/etc/systemd/system/genieacs-whatsapp.service"
+test -s "$sandbox/etc/systemd/system/genieacs-ui.service.d/agent-token.conf"
+test -d "$sandbox/opt/genieacs-agent/ui-deps"
+grep -q '^GENIEACS_AGENT_API_TOKEN=' "$sandbox/opt/genieacs-agent/whatsapp.env"
+grep -q '^GENIEACS_AGENT_API_TOKEN=' "$sandbox/opt/genieacs/genieacs.env"
+test "$(stat -c '%a' "$sandbox/opt/genieacs-agent/whatsapp.env")" = 600
+grep -q 'enable genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
+grep -q 'restart genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
+grep -q 'restart genieacs-ui' "$SYSTEMCTL_LOG"
+! grep -q 'test-pass' "$tmp/install-success.out"
+
+# Three backups should remain for operator review; no temporary URI config remains.
+backup_count="$(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*' | wc -l)"
+[[ "$backup_count" -eq 3 ]]
+while IFS= read -r backup; do test ! -e "$backup/mongodump.yml"; done < <(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*')
+echo "PASS: two failure-injection rollbacks and one fully stubbed successful upgrade."
