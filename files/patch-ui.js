@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const EXPECTED_GENIEACS_VERSION = '1.2.16';
+const EXPECTED_GENIEACS_VERSION = '1.2.16+26032938e9';
 const APPLY = process.argv.includes('--apply');
 
 function patchUi(genieacsDir) {
@@ -38,7 +38,7 @@ function patchUi(genieacsDir) {
   }
 
   if (!APPLY) {
-    console.log('[Dry run] GenieACS 1.2.16 cocok dan anchor /api ditemukan tepat satu kali.');
+    console.log('[Dry run] GenieACS 1.2.16+26032938e9 cocok dan anchor router Se /api ditemukan tepat satu kali.');
     console.log('Tidak ada file yang diubah. Jalankan kembali dengan --apply setelah backup dan pemeriksaan.');
     return;
   }
