@@ -556,7 +556,8 @@ upgrade_existing_server() {
     # Jangan ubah permission seluruh pohon auth/session Baileys yang mungkin sudah ada.
     chown genieacs:genieacs /opt/genieacs-agent
     chmod 750 /opt/genieacs-agent
-    for rel in waLidStore.mjs package.json package-lock.json set-bot.py; do
+    for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py; do
+        [[ ! -f "/opt/genieacs-agent/$rel" ]] || chown genieacs:genieacs "/opt/genieacs-agent/$rel"
         [[ ! -f "/opt/genieacs-agent/$rel" ]] || chmod 640 "/opt/genieacs-agent/$rel"
     done
     chmod 600 "$agent_env"
