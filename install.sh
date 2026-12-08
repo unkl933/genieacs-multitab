@@ -135,12 +135,20 @@ upgrade_existing_server() {
       "$g_dir/public/donasi.html" "$g_dir/public/voice.html" "$g_dir/bin/genieacs-ui" \
       "$g_dir/bin/genieacs-ui.server-compat.bak" "$g_dir/bin/genieacs-ui.server-compat.tmp" "/opt/genieacs/genieacs.env" \
       "/etc/systemd/system/genieacs-whatsapp.service" "/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" \
-      "/usr/local/bin/set-bot" "/opt/genieacs-agent/whatsapp.env" \
+      "/opt/genieacs-agent/whatsapp.env" \
       "/opt/genieacs-agent/whatsapp-bot.mjs" "/opt/genieacs-agent/waLidStore.mjs" \
       "/opt/genieacs-agent/package.json" "/opt/genieacs-agent/package-lock.json" \
       "/opt/genieacs-agent/set-bot.py" "/opt/genieacs-agent/node_modules" "/opt/genieacs-agent/ui-deps"; do
       [[ ! -L "$target" ]] || log_error "Target file/directory berupa symlink: $target. Tidak ada perubahan."
     done
+
+    # set-bot dipasang installer sebagai symlink; izinkan hanya target resmi.
+    if [[ -L /usr/local/bin/set-bot ]]; then
+        local set_bot_target
+        set_bot_target="$(readlink /usr/local/bin/set-bot)"
+        [[ "$set_bot_target" == "/opt/genieacs-agent/set-bot.py" ]] || \\
+            log_error "Symlink /usr/local/bin/set-bot mengarah ke target tidak dikenal: $set_bot_target"
+    fi
 
     # Reject symlinked parent components as well as symlink leaves. A safe
     # filename beneath a redirected /opt, /etc/systemd, or /usr/local path
