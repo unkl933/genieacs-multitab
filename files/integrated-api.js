@@ -1082,6 +1082,15 @@ router.get(['/api/customer/info', '/bot-proxy/api/customer/info'], async ctx => 
   const productClass = dev._deviceId?._ProductClass || '';
   const manufacturer = dev._deviceId?._Manufacturer || '';
   const modelStr = `${manufacturer} ${productClass}`.trim() || 'ONT Router';
+  let brandName = 'GenieACS';
+  let brandPhone = '';
+  const brandConfigs = await database.collection('config').find({
+    _id: { $in: ['agent.brand.name', 'agent.brand.phone'] }
+  }).toArray();
+  for (const item of brandConfigs) {
+    if (item._id === 'agent.brand.name') brandName = String(item.value).replace(/^['"]|['"]$/g, '');
+    if (item._id === 'agent.brand.phone') brandPhone = String(item.value).replace(/^['"]|['"]$/g, '');
+  }
 
   ctx.body = {
     success: true,
@@ -1098,8 +1107,8 @@ router.get(['/api/customer/info', '/bot-proxy/api/customer/info'], async ctx => 
       ssid: String(ssid),
       wifi_password: String(wifiPass),
       model: modelStr,
-      brand_name: 'ALIJAYA NET',
-      brand_phone: '081947215703'
+      brand_name: brandName,
+      brand_phone: brandPhone
     }
   };
 });
@@ -1632,7 +1641,7 @@ async function callGeminiAi(apiKey, userPrompt, brandName, brandPhone, database,
   } catch(e){}
 
   const systemInstruction = [
-    `Anda adalah Asisten Pintar Resmi ALIJAYA NET (Layanan Internet WiFi & TR-069 GenieACS).`,
+    `Anda adalah Asisten Pintar GenieACS (Layanan Internet WiFi & TR-069 GenieACS).`,
     `Kontak WhatsApp CS: ${brandPhone}.`,
     `Kemampuan & Karakter Anda:`,
     `- Anda adalah asisten percakapan cerdas yang ramah, sopan, luwes, dan solutif dalam bahasa Indonesia.`,
