@@ -460,7 +460,7 @@ upgrade_existing_server() {
     backup_item "service:whatsapp" /etc/systemd/system/genieacs-whatsapp.service genieacs-whatsapp.service
     backup_item "dropin:ui-token" /etc/systemd/system/genieacs-ui.service.d/agent-token.conf genieacs-ui.service.d/agent-token.conf
     backup_item "cli:set-bot" /usr/local/bin/set-bot set-bot
-    for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py whatsapp.env node_modules; do
+    for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py whatsapp.env node_modules ui-deps; do
         backup_item "agent:$rel" "/opt/genieacs-agent/$rel" "agent/$rel"
     done
     printf 'whatsapp_enabled=%s\nwhatsapp_active=%s\nui_active=%s\n' \
@@ -469,11 +469,6 @@ upgrade_existing_server() {
         "$(systemctl is-active genieacs-ui.service 2>/dev/null || true)" \
         > "$backup_dir/service-state"
     log_success "Backup privat dibuat di: $backup_dir"
-
-    log_info "Memastikan dependensi tanpa mengubah metadata package GenieACS..."
-    if [[ ! -d "${g_dir}/node_modules/koa-router" ]]; then
-        (cd "${g_dir}" && npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router) || log_error "Gagal memasang koa-router."
-    fi
 
     # 3. Salin file router native integrated-api.js
     log_info "Menyalin file router integrated-api.js..."
@@ -499,11 +494,12 @@ upgrade_existing_server() {
     log_info "Memodifikasi bin/genieacs-ui untuk mengaktifkan router port 3000..."
     node "${FILES_DIR}/patch-ui.js" "${g_dir}" --apply
 
-    # 5. Pastikan dependensi Node.js tersedia tanpa mengubah package.json GenieACS.
-    log_info "Memeriksa dependensi pendukung (koa-router, mongodb)..."
-    if [[ ! -d "${g_dir}/node_modules/koa-router" ]]; then
-        (cd "${g_dir}" && npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router) || log_error "Gagal memasang koa-router tanpa mengubah metadata GenieACS."
-    fi
+    # 5. Dependensi router dipisahkan dari node_modules GenieACS.
+    # NODE_PATH pada drop-in UI akan menunjuk ke direktori khusus ini.
+    log_info "Menyiapkan dependensi koa-router di direktori terisolasi..."
+    local ui_deps="/opt/genieacs-agent/ui-deps"
+    mkdir -p "$ui_deps"
+    npm install --prefix "$ui_deps" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router || log_error "Gagal memasang koa-router di direktori terisolasi."
     if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
         log_error "Driver mongodb tidak ditemukan di instalasi GenieACS; hentikan sebelum mengubah service."
     fi
@@ -551,7 +547,7 @@ upgrade_existing_server() {
     ui_dropin_dir="/etc/systemd/system/genieacs-ui.service.d"
     ui_dropin="$ui_dropin_dir/agent-token.conf"
     mkdir -p "$ui_dropin_dir"
-    printf '[Service]\nEnvironmentFile=/opt/genieacs-agent/whatsapp.env\n' > "$ui_dropin"
+    printf '[Service]\nEnvironmentFile=/opt/genieacs-agent/whatsapp.env\nEnvironment=NODE_PATH=/opt/genieacs-agent/ui-deps/node_modules\n' > "$ui_dropin"
     chmod 644 "$ui_dropin"
     chown root:root "$ui_dropin"
 
