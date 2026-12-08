@@ -12,20 +12,28 @@ if [[ -z "$backup_dir" || ! -d "$backup_dir" ]]; then
   echo "Gunakan direktori backup yang benar sebagai argumen pertama." >&2
   exit 1
 fi
-backup_dir="$(realpath "$backup_dir")"
+backup_dir="$(realpath -e "$backup_dir")"
 case "$backup_dir" in
   /var/backups/genieacs-allinone-*) ;;
   *) echo "Ditolak: backup harus berada di /var/backups/genieacs-allinone-*." >&2; exit 1 ;;
 esac
+[[ -d "$backup_dir" && ! -L "$backup_dir" ]] || {
+  echo "Direktori backup tidak valid. Tidak ada perubahan." >&2; exit 1;
+}
 manifest="$backup_dir/manifest.tsv"
 metadata="$backup_dir/metadata"
 state_file="$backup_dir/service-state"
-[[ -s "$manifest" && -s "$metadata" && -s "$state_file" ]] || {
+directories_file="$backup_dir/directories.tsv"
+[[ -s "$manifest" && -s "$metadata" && -s "$state_file" && -s "$directories_file" ]] || {
   echo "Backup tidak memiliki manifest/metadata/service-state lengkap. Tidak ada perubahan." >&2
   exit 1
 }
 g_dir="$(sed -n 's/^GENIEACS_DIR=//p' "$metadata" | head -n1)"
-[[ -n "$g_dir" && "$g_dir" == /* && -d "$g_dir" ]] || {
+case "$g_dir" in
+  /usr/lib/node_modules/genieacs|/usr/local/lib/node_modules/genieacs|/opt/genieacs) ;;
+  *) echo "Direktori GenieACS di luar allowlist. Tidak ada perubahan." >&2; exit 1 ;;
+esac
+[[ -d "$g_dir" && ! -L "$g_dir" && -d "$g_dir/public" && -f "$g_dir/bin/genieacs-ui" ]] || {
   echo "Direktori GenieACS pada metadata tidak valid. Tidak ada perubahan." >&2
   exit 1
 }
@@ -79,6 +87,32 @@ restore_item() {
   fi
 }
 
+# Validasi metadata direktori; hanya dua lokasi induk yang boleh dipulihkan.
+declare -A directory_states=()
+while IFS='|' read -r state key uid gid mode extra; do
+  [[ -n "$state" && -n "$key" && -z "${extra:-}" ]] || {
+    echo "Baris directories.tsv tidak valid. Tidak ada perubahan." >&2; exit 1;
+  }
+  case "$key" in agent-root|ui-dropin-dir) ;; *) echo "Key direktori tidak dikenal: $key" >&2; exit 1 ;; esac
+  [[ -z "${directory_states[$key]+x}" ]] || { echo "Key direktori duplikat: $key" >&2; exit 1; }
+  case "$state" in
+    PRESENT)
+      [[ "$uid" =~ ^[0-9]+$ && "$gid" =~ ^[0-9]+$ && "$mode" =~ ^[0-7]{3,4}$ ]] || {
+        echo "Metadata permission direktori tidak valid: $key" >&2; exit 1;
+      }
+      directory_states["$key"]="PRESENT|$uid|$gid|$mode"
+      ;;
+    ABSENT)
+      [[ -z "$uid" && -z "$gid" && -z "$mode" ]] || { echo "Metadata ABSENT tidak valid: $key" >&2; exit 1; }
+      directory_states["$key"]="ABSENT"
+      ;;
+    *) echo "Status direktori tidak dikenal: $state" >&2; exit 1 ;;
+  esac
+done < "$directories_file"
+[[ -n "${directory_states[agent-root]+x}" && -n "${directory_states[ui-dropin-dir]+x}" ]] || {
+  echo "Metadata direktori tidak lengkap. Tidak ada perubahan." >&2; exit 1;
+}
+
 # Validasi seluruh manifest dan status service sebelum menyentuh file produksi.
 while IFS='|' read -r state key rel extra; do
   [[ -n "$state" && -n "$key" && -n "$rel" && -z "${extra:-}" ]] || {
@@ -86,6 +120,23 @@ while IFS='|' read -r state key rel extra; do
   }
   validate_item "$key" "$state" "$rel" || exit 1
 done < "$manifest"
+
+restore_directory_state() {
+  local key="$1" target="$2" state="${directory_states[$key]}"
+  if [[ "$state" == "ABSENT" ]]; then
+    rmdir "$target" 2>/dev/null || {
+      [[ ! -e "$target" ]] || { echo "Tidak dapat menghapus direktori baru: $target" >&2; return 1; }
+    }
+    echo "[REMOVE DIR] $target (sebelumnya tidak ada)"
+  else
+    local uid gid mode
+    IFS='|' read -r _ uid gid mode <<< "$state"
+    mkdir -p "$target"
+    chown "$uid:$gid" "$target"
+    chmod "$mode" "$target"
+    echo "[RESTORE DIR] $target (uid=$uid gid=$gid mode=$mode)"
+  fi
+}
 
 whatsapp_enabled_check="$(sed -n 's/^whatsapp_enabled=//p' "$state_file" | head -n1)"
 whatsapp_active_check="$(sed -n 's/^whatsapp_active=//p' "$state_file" | head -n1)"
@@ -104,6 +155,8 @@ read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
 while IFS='|' read -r state key rel; do
   restore_item "$key" "$state" "$rel"
 done < "$manifest"
+restore_directory_state "agent-root" /opt/genieacs-agent
+restore_directory_state "ui-dropin-dir" /etc/systemd/system/genieacs-ui.service.d
 
 whatsapp_enabled="$(sed -n 's/^whatsapp_enabled=//p' "$state_file" | head -n1)"
 whatsapp_active="$(sed -n 's/^whatsapp_active=//p' "$state_file" | head -n1)"
