@@ -439,25 +439,35 @@ upgrade_existing_server() {
         log_error "Arsip backup MongoDB kosong. Tidak ada file produksi yang diubah."
     fi
     log_success "Backup database MongoDB berhasil dibuat (arsip privat)."
-    for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
-        if [[ -f "${g_dir}/$rel" ]]; then
+    # Manifest mencatat file yang ada maupun belum ada agar rollback tidak menebak.
+    printf 'GENIEACS_DIR=%s\n' "$g_dir" > "$backup_dir/metadata"
+    : > "$backup_dir/manifest.tsv"
+    backup_item() {
+        local key="$1" source="$2" rel="$3"
+        if [[ -e "$source" || -L "$source" ]]; then
             mkdir -p "$backup_dir/$(dirname "$rel")"
-            cp -a "${g_dir}/$rel" "$backup_dir/$rel"
+            cp -a "$source" "$backup_dir/$rel"
+            printf 'PRESENT|%s|%s\n' "$key" "$rel" >> "$backup_dir/manifest.tsv"
+        else
+            printf 'ABSENT|%s|%s\n' "$key" "$rel" >> "$backup_dir/manifest.tsv"
         fi
+    }
+
+    for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
+        backup_item "genieacs:$rel" "\${g_dir}/$rel" "$rel"
     done
-    if [[ -f /opt/genieacs/genieacs.env ]]; then cp -a /opt/genieacs/genieacs.env "$backup_dir/genieacs.env"; fi
-    if [[ -f /etc/systemd/system/genieacs-whatsapp.service ]]; then cp -a /etc/systemd/system/genieacs-whatsapp.service "$backup_dir/genieacs-whatsapp.service"; fi
-    if [[ -f /etc/systemd/system/genieacs-ui.service.d/agent-token.conf ]]; then
-        mkdir -p "$backup_dir/genieacs-ui.service.d"
-        cp -a /etc/systemd/system/genieacs-ui.service.d/agent-token.conf "$backup_dir/genieacs-ui.service.d/agent-token.conf"
-    fi
-    if [[ -e /usr/local/bin/set-bot || -L /usr/local/bin/set-bot ]]; then cp -a /usr/local/bin/set-bot "$backup_dir/set-bot"; fi
+    backup_item "config:genieacs.env" /opt/genieacs/genieacs.env genieacs.env
+    backup_item "service:whatsapp" /etc/systemd/system/genieacs-whatsapp.service genieacs-whatsapp.service
+    backup_item "dropin:ui-token" /etc/systemd/system/genieacs-ui.service.d/agent-token.conf genieacs-ui.service.d/agent-token.conf
+    backup_item "cli:set-bot" /usr/local/bin/set-bot set-bot
     for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py whatsapp.env; do
-        if [[ -f "/opt/genieacs-agent/$rel" ]]; then
-            mkdir -p "$backup_dir/agent"
-            cp -a "/opt/genieacs-agent/$rel" "$backup_dir/agent/$rel"
-        fi
+        backup_item "agent:$rel" "/opt/genieacs-agent/$rel" "agent/$rel"
     done
+    printf 'whatsapp_enabled=%s\nwhatsapp_active=%s\nui_active=%s\n' \
+        "$(systemctl is-enabled genieacs-whatsapp.service 2>/dev/null || true)" \
+        "$(systemctl is-active genieacs-whatsapp.service 2>/dev/null || true)" \
+        "$(systemctl is-active genieacs-ui.service 2>/dev/null || true)" \
+        > "$backup_dir/service-state"
     log_success "Backup privat dibuat di: $backup_dir"
 
     log_info "Memastikan dependensi tanpa mengubah metadata package GenieACS..."
