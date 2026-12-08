@@ -423,10 +423,13 @@ upgrade_existing_server() {
     log_info "Memodifikasi bin/genieacs-ui untuk mengaktifkan router port 3000..."
     node "${FILES_DIR}/patch-ui.js" "${g_dir}" --apply
 
-    # 5. Pastikan dependensi Node.js di GenieACS tersedia
+    # 5. Pastikan dependensi Node.js tersedia tanpa mengubah package.json GenieACS.
     log_info "Memeriksa dependensi pendukung (koa-router, mongodb)..."
     if [[ ! -d "${g_dir}/node_modules/koa-router" ]]; then
-        (cd "${g_dir}" && npm install --save koa-router 2>/dev/null || true)
+        (cd "${g_dir}" && npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router) || log_error "Gagal memasang koa-router tanpa mengubah metadata GenieACS."
+    fi
+    if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
+        log_error "Driver mongodb tidak ditemukan di instalasi GenieACS; hentikan sebelum mengubah service."
     fi
 
     # 6. Pasang Worker WhatsApp Bot (Baileys)
@@ -475,13 +478,7 @@ upgrade_existing_server() {
         log_success "CLI helper 'set-bot' aktif (Ketik 'set-bot' di terminal untuk setting bot)."
     fi
 
-    # 8. Matikan Service Python Legacy (Port 7558) jika ada
-    if systemctl is-active genieacs-agent.service &>/dev/null || systemctl is-enabled genieacs-agent.service &>/dev/null; then
-        log_info "Menonaktifkan service python legacy (genieacs-agent.service pada port 7558)..."
-        systemctl stop genieacs-agent.service || true
-        systemctl disable genieacs-agent.service || true
-        log_success "Port 7558 legacy dinonaktifkan."
-    fi
+    # 8. Service legacy tidak dihentikan otomatis; verifikasi konflik port secara manual bila diperlukan.
 
     # 9. Seed Database MongoDB (39 VirtualParameters, Presets, Provisions, ODP)
     log_info "Mengimpor 39 VirtualParameters, Presets, dan struktur ODP..."
@@ -491,16 +488,7 @@ upgrade_existing_server() {
     fi
     GENIEACS_MONGODB_CONNECTION_URL="${mongo_conn}" node "${FILES_DIR}/seed-mongo.js" "" "${g_dir}" || log_warn "Seeding database dilewati (dokumen yang sudah ada tidak ditimpa)."
 
-    # Siapkan direktori repo untuk fitur Cek & Terapkan Update di Web UI (/bot)
-    git config --system --add safe.directory "*" 2>/dev/null || true
-    if [[ "$SCRIPT_DIR" != "/opt/genieacs-multitab" && ! -d "/opt/genieacs-multitab/.git" ]]; then
-        log_info "Menyiapkan direktori pembaruan sistem di /opt/genieacs-multitab..."
-        mkdir -p /opt/genieacs-multitab
-        cp -rf "${SCRIPT_DIR}/"* /opt/genieacs-multitab/ 2>/dev/null || true
-        cp -rf "${SCRIPT_DIR}/.git" /opt/genieacs-multitab/ 2>/dev/null || true
-        chown -R genieacs:genieacs /opt/genieacs-multitab 2>/dev/null || true
-        chmod -R 775 /opt/genieacs-multitab 2>/dev/null || true
-    fi
+    # Update otomatis dari UI dinonaktifkan; repo tidak disalin ke /opt dan git safe.directory tidak diubah.
 
     # 10. Restart UI service (skip jika dipanggil dari Web UI updater yang menjadwalkan restart asinkron)
     if [[ "${SKIP_UI_RESTART:-0}" != "1" ]]; then
