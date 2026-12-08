@@ -83,7 +83,7 @@ The existing upgrade installer is not approved for production use until its file
 
 - Compatibility branch created from `main`; `main` remains unchanged.
 - Repository changes are prepared but have not been installed on the server.
-- GitHub Actions syntax checks passed on Node.js 24. A Baileys dependency import smoke test is being checked separately.
+- GitHub Actions passed on Node.js 24: shell syntax checks, JavaScript syntax checks, npm dependency installation, and Baileys import smoke test.
 - The read-only preflight must be run on the actual host before deployment.
 - The exact GenieACS 1.2.16 UI anchor, MongoDB driver/server versions, and whether the running GenieACS Koa context populates `ctx.state.user.username` still need verification.
 - Node.js 24 compatibility of Baileys and the full UI/API integration still needs runtime testing.
