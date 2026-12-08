@@ -34,6 +34,8 @@ on_upgrade_error() {
     exit "$status"
 }
 trap 'on_upgrade_error $?' ERR
+trap 'on_upgrade_error 130' INT
+trap 'on_upgrade_error 143' TERM
 trap cleanup_upgrade_temp EXIT
 
 # Warna Terminal
@@ -128,7 +130,7 @@ upgrade_existing_server() {
       "$g_dir/integrated-api.js" "$g_dir/public/app.js" "$g_dir/public/app.css" \
       "$g_dir/public/bot.html" "$g_dir/public/peta.html" "$g_dir/public/mywifi.html" \
       "$g_dir/public/donasi.html" "$g_dir/public/voice.html" "$g_dir/bin/genieacs-ui" \
-      "$g_dir/bin/genieacs-ui.server-compat.bak" "/opt/genieacs/genieacs.env" \
+      "$g_dir/bin/genieacs-ui.server-compat.bak" "$g_dir/bin/genieacs-ui.server-compat.tmp" "/opt/genieacs/genieacs.env" \
       "/etc/systemd/system/genieacs-whatsapp.service" "/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" \
       "/usr/local/bin/set-bot" "/opt/genieacs-agent/whatsapp.env" \
       "/opt/genieacs-agent/whatsapp-bot.mjs" "/opt/genieacs-agent/waLidStore.mjs" \
@@ -212,6 +214,7 @@ upgrade_existing_server() {
         backup_item "genieacs:$rel" "${g_dir}/$rel" "$rel"
     done
     backup_item "genieacs:bin/genieacs-ui.server-compat.bak" "${g_dir}/bin/genieacs-ui.server-compat.bak" "bin/genieacs-ui.server-compat.bak"
+    backup_item "genieacs:bin/genieacs-ui.server-compat.tmp" "${g_dir}/bin/genieacs-ui.server-compat.tmp" "bin/genieacs-ui.server-compat.tmp"
     backup_item "config:genieacs.env" /opt/genieacs/genieacs.env genieacs.env
     backup_item "service:whatsapp" /etc/systemd/system/genieacs-whatsapp.service genieacs-whatsapp.service
     backup_item "dropin:ui-token" /etc/systemd/system/genieacs-ui.service.d/agent-token.conf genieacs-ui.service.d/agent-token.conf
