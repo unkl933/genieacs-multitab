@@ -52,7 +52,7 @@ The existing upgrade installer is not approved for production use until its file
 - Audit every API route for authentication, authorization, input validation, rate limits, and secret redaction. In particular, protect ODP CRUD, bot configuration, Wi-Fi/OTP, voice, and update endpoints.
 - Remove or disable any updater that performs `git reset --hard origin/main` or runs an installer automatically. Updates must target an explicitly reviewed commit on the compatibility branch.
 - Run static checks and tests against a staging copy or isolated test database before production.
-- Back up the GenieACS database and relevant configuration using a verified restore procedure before any production migration. Keep backups outside the repository and protect their permissions.
+- Back up the GenieACS database and relevant configuration before any production migration. Keep backups outside the repository and protect their permissions. Test archive restoration only into an isolated MongoDB database/instance; never restore over production as a rollback shortcut.
 
 ## Read-only checks after updating the local clone
 
@@ -70,14 +70,14 @@ node --check files/whatsapp/waLidStore.mjs
 sudo bash scripts/preflight-server.sh
 ```
 
-Confirm the preflight reports the exact UI anchor and reports the `mongodump` version. Never run `install.sh --upgrade` until the database backup prerequisite and rollback procedure have been reviewed.
+Confirm the preflight reports the exact UI anchor and reports the `mongodump` version. Never run `install.sh --upgrade` until the database backup prerequisite, manifest, and file/service rollback procedure have been reviewed and tested.
 
 ## Rollout sequence
 
 1. Review and adapt code on `server-compat`.
 2. Run repository checks and review the complete diff.
 3. Verify server-specific compatibility checks without changing production state.
-4. Prepare a tested backup and a documented rollback procedure.
+4. Prepare a private database/file backup, verify the manifest, and test file/service rollback plus MongoDB archive restoration on isolated test data.
 5. Deploy only the reviewed integration files, with a dry-run/manifest and explicit confirmation before service restarts or database writes.
 6. Verify CWMP, NBI, FS, UI, device inform/provisioning, and each added feature independently.
 7. Keep `main` unchanged until the user explicitly approves a merge.
@@ -96,7 +96,9 @@ Confirm the preflight reports the exact UI anchor and reports the `mongodump` ve
 - Hardened Wi-Fi portal OTP verification with cryptographic code generation, a five-attempt limit, and TTL indexes matching the actual session/OTP expiry fields.
 - Changed MyWiFi customer sessions to HttpOnly, SameSite=Strict cookies; removed token exposure through localStorage, custom JavaScript headers, and URL query parameters.
 - Disabled the legacy web updater endpoints that fetched/reset `origin/main` and ran the installer automatically.
-- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight, requires `mongodump`, and creates a private MongoDB archive plus file/config backups before replacing integration files. If the database backup fails, the installer stops before modifying production files.
+- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight, requires `mongodump`, and creates a private MongoDB archive plus a manifest of present/absent files and prior service state before replacing integration files. If the database backup fails, the installer stops before modifying production files.
+- Added `scripts/rollback-upgrade.sh`, which requires an explicit backup directory and typed confirmation, restores only allowlisted files/configuration, and restores the previous WhatsApp/UI service state. It deliberately does not restore or delete MongoDB data automatically.
+- Removed the seeder's unauthenticated localhost MongoDB fallback. Seeding now requires the configured connection URI from the environment; it does not log the URI.
 - The installer now changes ownership/permissions only on the seven copied frontend files, not every file in GenieACS `public/`.
 - Removed automatic stopping of a legacy agent service and removed the global Git safe-directory wildcard / automatic repository copy.
 
@@ -107,7 +109,7 @@ Confirm the preflight reports the exact UI anchor and reports the `mongodump` ve
 - GitHub Actions passed on Node.js 24: shell syntax checks, JavaScript syntax checks, npm dependency installation, and Baileys import smoke test.
 - The read-only preflight must be run on the actual host before deployment.
 - The exact GenieACS 1.2.16 UI anchor and MongoDB driver/server versions are verified from the host. GenieACS 1.2.16 source confirms `ctx.state.user`, `ctx.state.authorizer`, and `authorizer.hasAccess(resource, level)` are populated by the UI middleware.
-- The production host still needs a read-only check for `mongodump` availability/version before an upgrade can proceed.
+- The production host's read-only preflight confirmed `mongodump` 100.20.1 is installed.
 - Node.js 24 compatibility of Baileys and the full UI/API integration still needs runtime testing.
-- The MongoDB archive creation path is implemented but has not yet been executed against the production database; a restore test on an isolated MongoDB instance is still required.
-- Do not deploy until the preflight output and complete diff have been reviewed. No production compatibility claim is made yet.
+- The MongoDB archive creation path is implemented but has not yet been executed against the production database; a restore test on an isolated MongoDB instance is still required. The file/service rollback helper has not yet been exercised against a disposable staging tree and must be tested before production.
+- Do not deploy until the preflight output, complete diff, and rollback test have been reviewed. No production compatibility claim is made yet.
