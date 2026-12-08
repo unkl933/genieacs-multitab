@@ -7,7 +7,7 @@ if [[ "$EUID" -ne 0 ]]; then
   echo "Jalankan dengan sudo: sudo bash $0 /var/backups/genieacs-allinone-..." >&2
   exit 1
 fi
-backup_dir="\${1:-}"
+backup_dir="${1:-}"
 if [[ -z "$backup_dir" || ! -d "$backup_dir" ]]; then
   echo "Gunakan direktori backup yang benar sebagai argumen pertama." >&2
   exit 1
@@ -39,21 +39,21 @@ read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
 restore_item() {
   local key="$1" state="$2" rel="$3" target=""
   case "$key" in
-    genieacs:*) target="$g_dir/\${key#genieacs:}" ;;
+    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui) target="$g_dir/${key#genieacs:}" ;;
     config:genieacs.env) target="/opt/genieacs/genieacs.env" ;;
     service:whatsapp) target="/etc/systemd/system/genieacs-whatsapp.service" ;;
     dropin:ui-token) target="/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" ;;
     cli:set-bot) target="/usr/local/bin/set-bot" ;;
-    agent:*) target="/opt/genieacs-agent/\${key#agent:}" ;;
+    agent:*) target="/opt/genieacs-agent/${key#agent:}" ;;
     *) echo "Key manifest tidak dikenal: $key" >&2; return 1 ;;
   esac
   case "$key" in
-    genieacs:*) [[ "$rel" == "\${key#genieacs:}" ]] || return 1 ;;
+    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui) [[ "$rel" == "${key#genieacs:}" ]] || return 1 ;;
     config:genieacs.env) [[ "$rel" == "genieacs.env" ]] || return 1 ;;
     service:whatsapp) [[ "$rel" == "genieacs-whatsapp.service" ]] || return 1 ;;
     dropin:ui-token) [[ "$rel" == "genieacs-ui.service.d/agent-token.conf" ]] || return 1 ;;
     cli:set-bot) [[ "$rel" == "set-bot" ]] || return 1 ;;
-    agent:*) [[ "$rel" == "agent/\${key#agent:}" ]] || return 1 ;;
+    agent:*) [[ "$rel" == "agent/${key#agent:}" ]] || return 1 ;;
   esac
   if [[ "$state" == "PRESENT" ]]; then
     [[ -e "$backup_dir/$rel" || -L "$backup_dir/$rel" ]] || {
