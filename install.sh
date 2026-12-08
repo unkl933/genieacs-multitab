@@ -57,7 +57,7 @@ FILES_DIR="${SCRIPT_DIR}/files"
 log_info() { echo -e "${CYAN}[INFO]${NC} $1"; }
 log_success() { echo -e "${GREEN}[OK]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
-log_error() { echo -e "${RED}[ERROR]${NC} $1"; if [[ "${UPGRADE_MUTATION_STARTED:-0}" == "1" ]]; then on_upgrade_error 1; else exit 1; fi; }
+log_error() { echo -e "${RED}[ERROR]${NC} $1"; on_upgrade_error 1; }
 
 check_root() {
     if [[ $EUID -ne 0 ]]; then
