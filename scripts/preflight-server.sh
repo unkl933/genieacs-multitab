@@ -79,6 +79,12 @@ else
   echo "MONGODUMP=missing (upgrade installer akan berhenti sebelum mengubah file produksi)"
 fi
 
+if command -v mongorestore >/dev/null 2>&1; then
+  mongorestore --version 2>&1 | sed -n '1p'
+else
+  echo "MONGORESTORE=missing (upgrade installer akan berhenti sebelum mengubah file produksi)"
+fi
+
 echo
 echo "=== SYSTEMD STATUS ==="
 for service in mongod genieacs-cwmp genieacs-nbi genieacs-fs genieacs-ui; do
