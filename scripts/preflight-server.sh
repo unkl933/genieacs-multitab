@@ -89,12 +89,12 @@ fi
 echo
 echo "=== UI ROUTER PATCH ANCHORS (READ ONLY) ==="
 if [[ -f "$GENIEACS_BIN" ]]; then
-  exact='_e.use("/api",$r.routes(),$r.allowedMethods());'
-  fallback='_e.get("/status",'
+  exact='Se.use("/api",$r.routes(),$r.allowedMethods());'
+  fallback='Se.get("/status",'
   exact_count="$(grep -Fo "$exact" "$GENIEACS_BIN" 2>/dev/null | wc -l | tr -d ' ')"
   fallback_count="$(grep -Fo "$fallback" "$GENIEACS_BIN" 2>/dev/null | wc -l | tr -d ' ')"
-  printf 'Expected /api anchor occurrences: %s\n' "$exact_count"
-  printf 'Fallback /status anchor occurrences: %s\n' "$fallback_count"
+  printf 'Expected GenieACS 1.2.16 Se /api anchor occurrences: %s\n' "$exact_count"
+  printf 'Se /status fallback occurrences: %s\n' "$fallback_count"
   if [[ "$exact_count" -eq 1 ]]; then
     echo "PATCH_ANCHOR=exact-match"
   elif [[ "$exact_count" -gt 1 ]]; then
