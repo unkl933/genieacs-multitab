@@ -439,6 +439,16 @@ upgrade_existing_server() {
     log_info "Memasang dependensi WhatsApp Bot (Baileys, Pino, QR)..."
     (cd /opt/genieacs-agent && npm install --production 2>/dev/null || npm install @whiskeysockets/baileys pino qrcode qrcode-terminal --ignore-scripts --no-audit --no-fund 2>/dev/null || true)
 
+    # Worker WhatsApp tidak memerlukan hak root; berikan akses tulis hanya ke direktori agent.
+    if ! id genieacs >/dev/null 2>&1; then
+        log_error "User sistem 'genieacs' tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
+    fi
+    chown -R genieacs:genieacs /opt/genieacs-agent
+    chmod 750 /opt/genieacs-agent
+    find /opt/genieacs-agent -type d -exec chmod 750 {} \\;
+    find /opt/genieacs-agent -type f -exec chmod 640 {} \\;
+    chmod 750 /opt/genieacs-agent/whatsapp-bot.mjs
+
     # Pasang service systemd WhatsApp
     cp -f "${FILES_DIR}/systemd/genieacs-whatsapp.service" /etc/systemd/system/genieacs-whatsapp.service
     systemctl daemon-reload
