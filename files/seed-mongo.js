@@ -37,8 +37,7 @@ async function seedMongo(mongoUrl, gDir) {
   const candidateUris = [
     mongoUrl,
     process.env.GENIEACS_MONGODB_CONNECTION_URL,
-    'mongodb://127.0.0.1:27017/genieacs',
-    'mongodb://genie:genie@127.0.0.1:27017/genieacs?authSource=genieacs'
+    'mongodb://127.0.0.1:27017/genieacs'
   ].filter(Boolean);
 
   let client = null;
@@ -53,7 +52,7 @@ async function seedMongo(mongoUrl, gDir) {
       console.log('[Seed] Koneksi MongoDB berhasil.');
       break;
     } catch (err) {
-      console.log(`[Seed] Gagal konek dengan URI ini: ${err.message}`);
+      console.log(`[Seed] Koneksi gagal (${err.name || 'MongoError'}); detail koneksi disembunyikan.`);
       client = null;
     }
   }
