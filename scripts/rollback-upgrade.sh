@@ -44,7 +44,7 @@ restore_item() {
     service:whatsapp) target="/etc/systemd/system/genieacs-whatsapp.service" ;;
     dropin:ui-token) target="/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" ;;
     cli:set-bot) target="/usr/local/bin/set-bot" ;;
-    agent:*) target="/opt/genieacs-agent/${key#agent:}" ;;
+    agent:whatsapp-bot.mjs|agent:waLidStore.mjs|agent:package.json|agent:package-lock.json|agent:set-bot.py|agent:whatsapp.env|agent:node_modules) target="/opt/genieacs-agent/${key#agent:}" ;;
     *) echo "Key manifest tidak dikenal: $key" >&2; return 1 ;;
   esac
   case "$key" in
@@ -53,18 +53,18 @@ restore_item() {
     service:whatsapp) [[ "$rel" == "genieacs-whatsapp.service" ]] || return 1 ;;
     dropin:ui-token) [[ "$rel" == "genieacs-ui.service.d/agent-token.conf" ]] || return 1 ;;
     cli:set-bot) [[ "$rel" == "set-bot" ]] || return 1 ;;
-    agent:*) [[ "$rel" == "agent/${key#agent:}" ]] || return 1 ;;
+    agent:whatsapp-bot.mjs|agent:waLidStore.mjs|agent:package.json|agent:package-lock.json|agent:set-bot.py|agent:whatsapp.env|agent:node_modules) [[ "$rel" == "agent/${key#agent:}" ]] || return 1 ;;
   esac
   if [[ "$state" == "PRESENT" ]]; then
     [[ -e "$backup_dir/$rel" || -L "$backup_dir/$rel" ]] || {
       echo "File backup hilang: $rel" >&2; return 1;
     }
     mkdir -p "$(dirname "$target")"
-    rm -f "$target"
+    rm -rf "$target"
     cp -a "$backup_dir/$rel" "$target"
     echo "[RESTORE] $target"
   elif [[ "$state" == "ABSENT" ]]; then
-    rm -f "$target"
+    rm -rf "$target"
     echo "[REMOVE] $target (sebelumnya tidak ada)"
   else
     echo "Status manifest tidak dikenal: $state" >&2
