@@ -54,7 +54,7 @@ function patchUi(genieacsDir) {
 
   // Cache-busting is limited to the app.js script reference.
   if (!updated.includes('Date.now()')) {
-    const msRegex = /var\\s+Ms\\s*=\\s*['"]app\\.js\\?v=[^'"]+['"];/;
+    const msRegex = /var\s+Ms\s*=\s*['"]app\.js\?v=[^'"]+['"];/;
     if (msRegex.test(updated)) {
       updated = updated.replace(msRegex, 'var Ms="app.js?v=" + Date.now();');
     }
