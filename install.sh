@@ -30,6 +30,9 @@ on_upgrade_error() {
     if [[ "${UPGRADE_MUTATION_STARTED:-0}" == "1" && -n "${UPGRADE_BACKUP_DIR:-}" && -x "${SCRIPT_DIR}/scripts/rollback-upgrade.sh" ]]; then
         log_warn "Upgrade gagal setelah perubahan dimulai. Menjalankan rollback file/service dari backup privat..."
         GENIEACS_ROLLBACK_CONFIRM=ROLLBACK bash "${SCRIPT_DIR}/scripts/rollback-upgrade.sh" "$UPGRADE_BACKUP_DIR" || { echo "[FATAL] Rollback otomatis gagal. Backup: $UPGRADE_BACKUP_DIR" >&2; exit 90; }
+    elif [[ -n "${UPGRADE_BACKUP_DIR:-}" && -d "${UPGRADE_BACKUP_DIR}" ]]; then
+        # Before the first production write, an incomplete backup is disposable.
+        rm -rf -- "$UPGRADE_BACKUP_DIR"
     fi
     exit "$status"
 }
@@ -180,12 +183,21 @@ upgrade_existing_server() {
     backup_dir=$(mktemp -d "/var/backups/genieacs-allinone-$(date +%Y%m%d-%H%M%S)-XXXXXX")
     umask 077
     chmod 700 "$backup_dir"
+    # Keep the temporary backup path registered immediately. If any read-only
+    # preflight/backup step fails, the ERR trap removes this incomplete folder.
+    UPGRADE_BACKUP_DIR="$backup_dir"
     if [[ ! -f /opt/genieacs/genieacs.env ]]; then
         log_error "Environment GenieACS tidak ditemukan; backup database tidak dapat dibuat dengan aman."
     fi
     mongo_conn=$(grep "^GENIEACS_MONGODB_CONNECTION_URL=" /opt/genieacs/genieacs.env 2>/dev/null | head -n1 | cut -d'=' -f2- || true)
-    if [[ -z "$mongo_conn" || ! "$mongo_conn" =~ ^mongodb(\+srv)?:// ]]; then
-        log_error "URI MongoDB tidak tersedia/valid di environment. Tidak ada perubahan produksi."
+    if [[ -z "$mongo_conn" ]]; then
+        # GenieACS 1.2.16 default documented connection; mongodump below
+        # verifies that this local unauthenticated endpoint is reachable.
+        mongo_conn="mongodb://127.0.0.1/genieacs"
+        log_info "URI tidak ditetapkan; memakai koneksi MongoDB default GenieACS 1.2.16 (localhost)."
+    fi
+    if [[ ! "$mongo_conn" =~ ^mongodb(\+srv)?:// ]]; then
+        log_error "Format URI MongoDB tidak valid. Tidak ada perubahan produksi."
     fi
     dump_config="$backup_dir/mongodump.yml"
     TEMP_DUMP_CONFIG="$dump_config"
@@ -253,7 +265,6 @@ upgrade_existing_server() {
         "$(systemctl is-active genieacs-ui.service 2>/dev/null || true)" \
         > "$backup_dir/service-state"
     log_success "Backup privat dibuat di: $backup_dir"
-    UPGRADE_BACKUP_DIR="$backup_dir"
     UPGRADE_MUTATION_STARTED=1
 
     # 3. Salin file router native integrated-api.js
