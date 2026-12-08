@@ -89,10 +89,16 @@ function requireUiAuthentication(ctx) {
 function requireUiPermission(ctx, resource, level = 2) {
   if (!requireUiAuthentication(ctx)) return false;
   const authorizer = ctx.state && ctx.state.authorizer;
-  if (!authorizer || typeof authorizer.hasAccess !== 'function' ||
-      !authorizer.hasAccess(resource, level)) {
+  // These custom routes query MongoDB directly, so GenieACS row-level filters
+  // and field validators are not applied automatically. Restrict them to
+  // full GenieACS administrators, then check the requested resource permission.
+  const isFullAdmin = authorizer &&
+    typeof authorizer.hasAccess === 'function' &&
+    authorizer.hasAccess('users', 3) &&
+    authorizer.hasAccess('permissions', 3);
+  if (!isFullAdmin || !authorizer.hasAccess(resource, level)) {
     ctx.status = 403;
-    ctx.body = { success: false, error: 'Akun GenieACS tidak memiliki izin untuk tindakan ini.' };
+    ctx.body = { success: false, error: 'Tindakan ini hanya tersedia bagi administrator GenieACS dengan izin yang sesuai.' };
     return false;
   }
   return true;
