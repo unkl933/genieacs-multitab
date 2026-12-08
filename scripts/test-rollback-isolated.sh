@@ -13,12 +13,18 @@ chmod 755 "$root/usr/lib/node_modules/genieacs/bin/genieacs-ui"
 
 # Redirect the rollback script's fixed production paths in a disposable copy.
 sed \
-  -e "s|/usr/lib/node_modules/genieacs|$root/usr/lib/node_modules/genieacs|g" \
-  -e "s|/opt/genieacs-agent|$root/opt/genieacs-agent|g" \
-  -e "s|/opt/genieacs|$root/opt/genieacs|g" \
-  -e "s|/etc/systemd/system|$root/etc/systemd/system|g" \
-  -e "s|/usr/local/bin|$root/usr/local/bin|g" \
-  -e "s|/var/backups|$root/var/backups|g" \
+  -e 's|/opt/genieacs-agent|@@AGENT@@|g' \
+  -e 's|/opt/genieacs|@@OPTGENIE@@|g' \
+  -e 's|/usr/lib/node_modules/genieacs|@@GENIEACS@@|g' \
+  -e 's|/etc/systemd/system|@@SYSTEMD@@|g' \
+  -e 's|/usr/local/bin|@@LOCALBIN@@|g' \
+  -e 's|/var/backups|@@BACKUPS@@|g' \
+  -e "s|@@AGENT@@|$root/opt/genieacs-agent|g" \
+  -e "s|@@OPTGENIE@@|$root/opt/genieacs|g" \
+  -e "s|@@GENIEACS@@|$root/usr/lib/node_modules/genieacs|g" \
+  -e "s|@@SYSTEMD@@|$root/etc/systemd/system|g" \
+  -e "s|@@LOCALBIN@@|$root/usr/local/bin|g" \
+  -e "s|@@BACKUPS@@|$root/var/backups|g" \
   "$source_script" > "$tmp/rollback-test-copy.sh"
 
 # systemctl is replaced with a logger; no host service can be touched.
