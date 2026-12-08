@@ -37,7 +37,6 @@ async function seedMongo(mongoUrl, gDir) {
   const candidateUris = [
     mongoUrl,
     process.env.GENIEACS_MONGODB_CONNECTION_URL,
-    'mongodb://127.0.0.1:27017/genieacs'
   ].filter(Boolean);
 
   let client = null;
@@ -45,7 +44,7 @@ async function seedMongo(mongoUrl, gDir) {
 
   for (const uri of candidateUris) {
     try {
-      console.log(`[Seed] Mencoba koneksi ke MongoDB: ${uri.replace(/:([^:@]+)@/, ':****@')}...`);
+      console.log('[Seed] Mencoba koneksi menggunakan URI dari environment (nilai disembunyikan).');
       client = new MongoClient(uri, { serverSelectionTimeoutMS: 4000 });
       await client.connect();
       db = client.db();
