@@ -167,7 +167,6 @@ if [[ "$success_status" -ne 0 ]]; then
   echo "FAIL: isolated successful upgrade path returned $success_status" >&2
   exit 1
 fi
-set -x
 grep -q 'INSTALASI / UPGRADE ALL-IN-ONE BERHASIL 100%' "$tmp/install-success.out"
 grep -q 'integratedRouter' "$g_dir/bin/genieacs-ui"
 test -s "$g_dir/integrated-api.js"
@@ -177,7 +176,7 @@ test -s "$sandbox/etc/systemd/system/genieacs-whatsapp.service"
 test -s "$sandbox/etc/systemd/system/genieacs-ui.service.d/agent-token.conf"
 test -d "$sandbox/opt/genieacs-agent/ui-deps"
 grep -q '^GENIEACS_AGENT_API_TOKEN=' "$sandbox/opt/genieacs-agent/whatsapp.env"
-grep -q '^GENIEACS_AGENT_API_TOKEN=' "$sandbox/opt/genieacs/genieacs.env"
+! grep -q '^GENIEACS_AGENT_API_TOKEN=' "$sandbox/opt/genieacs/genieacs.env"
 test "$(stat -c '%a' "$sandbox/opt/genieacs-agent/whatsapp.env")" = 600
 grep -q 'enable genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
 grep -q 'restart genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
