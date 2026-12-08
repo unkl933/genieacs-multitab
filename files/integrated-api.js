@@ -1213,12 +1213,12 @@ router.get(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_conf
     token: '',
     token_configured: Boolean(cfgsMap['agent.telegram.botToken']),
     admin_id: cfgsMap['agent.telegram.adminChatId'] || '',
-    brand_name: cfgsMap['agent.brand.name'] || 'ALIJAYA NET',
-    brand_phone: cfgsMap['agent.brand.phone'] || '081947215703',
+    brand_name: cfgsMap['agent.brand.name'] || 'GenieACS',
+    brand_phone: cfgsMap['agent.brand.phone'] || '',
     gemini_key: '',
     gemini_key_configured: Boolean(cfgsMap['agent.gemini.apiKey']),
     wa_enabled: cfgsMap['agent.whatsapp.enabled'] || 'true',
-    wa_admin_numbers: cfgsMap['agent.whatsapp.admin_numbers'] || cfgsMap['agent.brand.phone'] || '081947215703',
+    wa_admin_numbers: cfgsMap['agent.whatsapp.admin_numbers'] || cfgsMap['agent.brand.phone'] || '',
     otp_enabled: cfgsMap['agent.otp.enabled'] || 'true',
     otp_expiry_minutes: cfgsMap['agent.otp.expiry_minutes'] || '5'
   };
