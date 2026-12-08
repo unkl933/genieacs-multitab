@@ -54,6 +54,24 @@ The existing upgrade installer is not approved for production use until its file
 - Run static checks and tests against a staging copy or isolated test database before production.
 - Back up the GenieACS database and relevant configuration using a verified restore procedure before any production migration. Keep backups outside the repository and protect their permissions.
 
+## Read-only checks after updating the local clone
+
+Run these checks before any installer command:
+
+```bash
+git pull --ff-only origin server-compat
+bash -n install.sh
+bash -n scripts/preflight-server.sh
+node --check files/patch-ui.js
+node --check files/seed-mongo.js
+node --check files/integrated-api.js
+node --check files/whatsapp/whatsapp-bot.mjs
+node --check files/whatsapp/waLidStore.mjs
+sudo bash scripts/preflight-server.sh
+```
+
+Confirm the preflight reports the exact UI anchor and reports the `mongodump` version. Never run `install.sh --upgrade` until the database backup prerequisite and rollback procedure have been reviewed.
+
 ## Rollout sequence
 
 1. Review and adapt code on `server-compat`.
