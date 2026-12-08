@@ -121,9 +121,42 @@ while IFS='|' read -r state key rel extra; do
   validate_item "$key" "$state" "$rel" || exit 1
 done < "$manifest"
 
+# Reject symlinked parent directories before any rm/cp operation. A symlink
+# in a parent could redirect restoration outside the fixed allowlisted paths.
+assert_no_symlink_parents() {
+  local path="$1" parent
+  parent="$(dirname "$path")"
+  while [[ "$parent" != "/" ]]; do
+    [[ ! -L "$parent" ]] || {
+      echo "Menolak parent path berupa symlink: $parent. Tidak ada perubahan." >&2
+      return 1
+    }
+    parent="$(dirname "$parent")"
+  done
+}
+for path in \
+  "$g_dir/integrated-api.js" "$g_dir/public/app.js" "$g_dir/public/app.css" \
+  "$g_dir/public/bot.html" "$g_dir/public/peta.html" "$g_dir/public/mywifi.html" \
+  "$g_dir/public/donasi.html" "$g_dir/public/voice.html" "$g_dir/bin/genieacs-ui" \
+  "/opt/genieacs/genieacs.env" "/etc/systemd/system/genieacs-whatsapp.service" \
+  "/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" "/usr/local/bin/set-bot" \
+  "/opt/genieacs-agent/whatsapp-bot.mjs" "/opt/genieacs-agent/waLidStore.mjs" \
+  "/opt/genieacs-agent/package.json" "/opt/genieacs-agent/package-lock.json" \
+  "/opt/genieacs-agent/set-bot.py" "/opt/genieacs-agent/whatsapp.env" \
+  "/opt/genieacs-agent/node_modules" "/opt/genieacs-agent/ui-deps"; do
+  assert_no_symlink_parents "$path" || exit 1
+done
+for dir in /opt/genieacs-agent /etc/systemd/system/genieacs-ui.service.d; do
+  [[ ! -L "$dir" ]] || {
+    echo "Menolak direktori target berupa symlink: $dir. Tidak ada perubahan." >&2
+    exit 1
+  }
+done
+
 restore_directory_state() {
   local key="$1" target="$2" state="${directory_states[$key]}"
   if [[ "$state" == "ABSENT" ]]; then
+    [[ ! -L "$target" ]] || { echo "Menolak direktori target berupa symlink: $target" >&2; return 1; }
     if [[ -d "$target" ]]; then
       if rmdir "$target" 2>/dev/null; then
         echo "[REMOVE DIR] $target (sebelumnya tidak ada)"
