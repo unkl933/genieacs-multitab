@@ -62,8 +62,8 @@ exit 0
 FAKE
 cat > "$fakebin/npm" <<'FAKE'
 #!/usr/bin/env bash
-# Dependencies are not installed in this test. Failure is injected at the
-# WhatsApp service restart, after every configuration/file mutation has run.
+# Toggle an early dependency-install failure for the second scenario.
+[[ "${FAIL_NPM:-0}" != 1 ]] || exit 43
 exit 0
 FAKE
 cat > "$fakebin/systemctl" <<'FAKE'
@@ -73,7 +73,7 @@ case "$1 ${2:-}" in
   "is-enabled genieacs-whatsapp.service") echo disabled ;;
   "is-active genieacs-whatsapp.service") echo inactive ;;
   "is-active genieacs-ui.service") echo active ;;
-  "restart genieacs-whatsapp.service") exit 42 ;;
+  "restart genieacs-whatsapp.service") [[ "${FAIL_WA_RESTART:-1}" != 1 ]] || exit 42 ;;
 esac
 exit 0
 FAKE
@@ -92,6 +92,7 @@ FAKE
 chmod +x "$fakebin/"*
 export PATH="$fakebin:$PATH"
 
+export FAIL_NPM=0 FAIL_WA_RESTART=1
 set +e
 bash "$repo_copy/install.sh" --upgrade >"$tmp/install.out" 2>&1
 status=$?
@@ -124,8 +125,31 @@ test ! -e "$sandbox/etc/systemd/system/genieacs-whatsapp.service"
 grep -q 'stop genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
 grep -q 'restart genieacs-ui.service' "$SYSTEMCTL_LOG"
 
-# The private backup must remain available for operator inspection.
+# Second failure point: fail the first isolated npm install immediately after
+# the UI patch. This validates the earlier rollback boundary independently.
+export FAIL_NPM=1 FAIL_WA_RESTART=0
+: > "$SYSTEMCTL_LOG"
+set +e
+bash "$repo_copy/install.sh" --upgrade >"$tmp/install-early.out" 2>&1
+early_status=$?
+set -e
+[[ "$early_status" -ne 0 ]]
+grep -q 'Menjalankan rollback file/service' "$tmp/install-early.out"
+grep -q 'Rollback file/config selesai' "$tmp/install-early.out"
+grep -qx 'old-integrated-api' "$g_dir/integrated-api.js"
+grep -qx 'old-app.js' "$g_dir/public/app.js"
+grep -q 'Se.use("/api",$r.routes(),$r.allowedMethods());' "$g_dir/bin/genieacs-ui"
+grep -qx 'pre-existing-ui-backup' "$g_dir/bin/genieacs-ui.server-compat.bak"
+test ! -e "$g_dir/bin/genieacs-ui.server-compat.tmp"
+test ! -e "$sandbox/opt/genieacs-agent"
+test ! -e "$sandbox/etc/systemd/system/genieacs-ui.service.d"
+grep -q '^KEEP_ME=original "$sandbox/opt/genieacs/genieacs.env"
+! grep -q 'test-pass' "$tmp/install-early.out"
+! grep -q 'test-pass' "$tmp/install.out"
+
+# Both private backups remain, but temporary credential configs are removed.
 backup_count="$(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*' | wc -l)"
-[[ "$backup_count" -eq 1 ]]
-echo "PASS: installer failed at injected WhatsApp restart; all changed files/configs"
-echo "      and service activity were rolled back inside the disposable sandbox."
+[[ "$backup_count" -eq 2 ]]
+while IFS= read -r backup; do test ! -e "$backup/mongodump.yml"; done < <(find "$sandbox/var/backups" -mindepth 1 -maxdepth 1 -type d -name 'genieacs-allinone-*')
+echo "PASS: injected failures at UI dependency install and WhatsApp service restart"
+echo "      both triggered rollback; original files/configs/service state were restored."
