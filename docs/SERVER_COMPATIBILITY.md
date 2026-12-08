@@ -63,9 +63,25 @@ The existing upgrade installer is not approved for production use until its file
 6. Verify CWMP, NBI, FS, UI, device inform/provisioning, and each added feature independently.
 7. Keep `main` unchanged until the user explicitly approves a merge.
 
+## Changes prepared on server-compat
+
+- Added `scripts/preflight-server.sh`, a read-only check for OS, Node/npm, GenieACS version, MongoDB server/driver, services, listening ports, and the exact UI patch anchor. It never reads or prints the GenieACS environment file.
+- Made the UI patcher strict for GenieACS 1.2.16, exact single-anchor only, backup-first, atomic, and dry-run by default. It no longer uses the fallback insertion point.
+- Changed MongoDB seeding to insert missing documents only. Existing VirtualParameters, Presets, Provisions, and UI config documents are not overwritten.
+- Removed the hardcoded `genie:genie` MongoDB fallback and stopped passing the MongoDB URI as a process argument.
+- Added GenieACS UI-session checks to administrative map, bot configuration, WhatsApp, and logo endpoints. Voice assistant commands now require an authenticated UI session.
+- Redacted Telegram and Gemini credentials from bot-config GET responses. Empty secret fields no longer erase stored values.
+- Added a private bearer token for the WhatsApp-to-agent API. The installer generates it in the protected GenieACS environment file without printing it.
+- Changed the WhatsApp systemd worker from root to the unprivileged `genieacs` account with restricted filesystem access.
+- Disabled the legacy web updater endpoints that fetched/reset `origin/main` and ran the installer automatically.
+- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight before copying integration files, and creates a private backup before replacing files.
+- Removed automatic stopping of a legacy agent service and removed the global Git safe-directory wildcard / automatic repository copy.
+
 ## Current status
 
-- Compatibility branch created from `main`.
-- Server baseline recorded from the user's confirmed environment.
-- No server files, services, database, or environment variables have been changed by this repository preparation.
-- Production compatibility is not yet certified; the UI patch anchor, MongoDB versions, API security, and Node.js 24 behavior still require verification.
+- Compatibility branch created from `main`; `main` remains unchanged.
+- Repository changes are prepared but have not been installed on the server.
+- The read-only preflight must be run on the actual host before deployment.
+- The exact GenieACS 1.2.16 UI anchor, MongoDB driver/server versions, and whether the running GenieACS Koa context populates `ctx.state.user.username` still need verification.
+- Node.js 24 compatibility of Baileys and the full UI/API integration still needs runtime testing.
+- Do not deploy until the preflight output and complete diff have been reviewed. No production compatibility claim is made yet.
