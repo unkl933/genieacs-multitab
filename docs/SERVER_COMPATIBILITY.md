@@ -48,7 +48,7 @@ The existing upgrade installer is not approved for production use until its file
 
 - Confirm the installed MongoDB server version and the MongoDB Node driver version used by GenieACS. Do not expose connection strings or credentials.
 - Inspect the exact router insertion anchor in `/usr/lib/node_modules/genieacs/bin/genieacs-ui` and compare it with the patcher's expected anchor.
-- Verify the API router against the Koa/router versions bundled with GenieACS 1.2.16. Avoid modifying GenieACS global package metadata merely to satisfy an integration.
+- Verify the API router against the Koa/router versions used by GenieACS 1.2.16. Keep `koa-router` in the isolated `/opt/genieacs-agent/ui-deps` directory and expose it to `genieacs-ui` through its dedicated `NODE_PATH`; do not run npm install inside GenieACS global `node_modules`.
 - Audit every API route for authentication, authorization, input validation, rate limits, and secret redaction. In particular, protect ODP CRUD, bot configuration, Wi-Fi/OTP, voice, and update endpoints.
 - Remove or disable any updater that performs `git reset --hard origin/main` or runs an installer automatically. Updates must target an explicitly reviewed commit on the compatibility branch.
 - Run static checks and tests against a staging copy or isolated test database before production.
@@ -96,10 +96,10 @@ Confirm the preflight reports the exact UI anchor and reports the `mongodump` ve
 - Hardened Wi-Fi portal OTP verification with cryptographic code generation, a five-attempt limit, and TTL indexes matching the actual session/OTP expiry fields.
 - Changed MyWiFi customer sessions to HttpOnly, SameSite=Strict cookies; removed token exposure through localStorage, custom JavaScript headers, and URL query parameters.
 - Disabled the legacy web updater endpoints that fetched/reset `origin/main` and ran the installer automatically.
-- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight, requires `mongodump`, and creates a private MongoDB archive plus a manifest of present/absent files (including any existing WhatsApp `node_modules`) and prior service state before replacing integration files. If the database backup fails, the installer stops before modifying production files.
-- Added `scripts/rollback-upgrade.sh`, which requires an explicit backup directory and typed confirmation, restores only allowlisted files/configuration/dependency directories, and restores the previous WhatsApp/UI service state. It deliberately does not restore or delete MongoDB data automatically.
-- Removed the seeder's unauthenticated localhost MongoDB fallback. Seeding now requires the configured connection URI from the environment; it does not log the URI.
-- The installer now changes ownership/permissions only on the seven copied frontend files, not every file in GenieACS `public/`.
+- The installer now refuses fresh install on an existing GenieACS host, performs a strict version/anchor preflight, requires `mongodump`, and creates a private MongoDB archive plus a manifest of present/absent files (including existing WhatsApp `node_modules` and isolated UI `ui-deps`) and prior service state before replacing integration files. If the database backup fails, the installer stops before modifying production files.
+- Added `scripts/rollback-upgrade.sh`, which requires an explicit backup directory and typed confirmation, validates the entire manifest before changing files, restores only allowlisted files/configuration/dependency directories, and restores both active and inactive states for WhatsApp/UI services. It deliberately does not restore or delete MongoDB data automatically.
+- Removed unauthenticated localhost MongoDB URI fallbacks from both the seeder and integrated API. Database access requires the configured connection URI from the environment.
+- The installer now changes ownership/permissions only on the seven copied frontend files, not every file in GenieACS `public/`. The `koa-router` dependency is installed separately under `/opt/genieacs-agent/ui-deps`, and the UI systemd drop-in sets `NODE_PATH` for that isolated dependency tree; the GenieACS global `node_modules` is not modified. The installer also assigns the WhatsApp worker source files to the unprivileged `genieacs` account.
 - Removed automatic stopping of a legacy agent service and removed the global Git safe-directory wildcard / automatic repository copy.
 
 ## Current status
