@@ -447,7 +447,8 @@ upgrade_existing_server() {
     done
     if [[ -f /opt/genieacs/genieacs.env ]]; then cp -a /opt/genieacs/genieacs.env "$backup_dir/genieacs.env"; fi
     if [[ -f /etc/systemd/system/genieacs-whatsapp.service ]]; then cp -a /etc/systemd/system/genieacs-whatsapp.service "$backup_dir/genieacs-whatsapp.service"; fi
-    for rel in whatsapp-bot.mjs waLidStore.mjs package.json; do
+    if [[ -e /usr/local/bin/set-bot || -L /usr/local/bin/set-bot ]]; then cp -a /usr/local/bin/set-bot "$backup_dir/set-bot"; fi
+    for rel in whatsapp-bot.mjs waLidStore.mjs package.json package-lock.json set-bot.py; do
         if [[ -f "/opt/genieacs-agent/$rel" ]]; then
             mkdir -p "$backup_dir/agent"
             cp -a "/opt/genieacs-agent/$rel" "$backup_dir/agent/$rel"
