@@ -478,7 +478,7 @@ upgrade_existing_server() {
     if [[ -f /opt/genieacs/genieacs.env ]]; then
         mongo_conn=$(grep "^GENIEACS_MONGODB_CONNECTION_URL=" /opt/genieacs/genieacs.env 2>/dev/null | cut -d'=' -f2- || true)
     fi
-    node "${FILES_DIR}/seed-mongo.js" "${mongo_conn}" "${g_dir}" || log_warn "Seeding database dilewati (data yang ada tetap aman)."
+    GENIEACS_MONGODB_CONNECTION_URL="${mongo_conn}" node "${FILES_DIR}/seed-mongo.js" "" "${g_dir}" || log_warn "Seeding database dilewati (dokumen yang sudah ada tidak ditimpa)."
 
     # Siapkan direktori repo untuk fitur Cek & Terapkan Update di Web UI (/bot)
     git config --system --add safe.directory "*" 2>/dev/null || true
