@@ -32,3 +32,4 @@ jobs:
           node --check files/seed-mongo.js
           node --check files/integrated-api.js
           node --check files/whatsapp/whatsapp-bot.mjs
+          node --check files/whatsapp/waLidStore.mjs
