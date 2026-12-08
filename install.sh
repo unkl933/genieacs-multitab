@@ -500,6 +500,8 @@ upgrade_existing_server() {
     local ui_deps="/opt/genieacs-agent/ui-deps"
     mkdir -p "$ui_deps"
     npm install --prefix "$ui_deps" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router || log_error "Gagal memasang koa-router di direktori terisolasi."
+    chown root:genieacs "$ui_deps"
+    chmod 750 "$ui_deps"
     if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
         log_error "Driver mongodb tidak ditemukan di instalasi GenieACS; hentikan sebelum mengubah service."
     fi
@@ -552,6 +554,7 @@ upgrade_existing_server() {
     chown root:root "$ui_dropin"
 
     # Jangan ubah permission seluruh pohon auth/session Baileys yang mungkin sudah ada.
+    chown genieacs:genieacs /opt/genieacs-agent
     chmod 750 /opt/genieacs-agent
     for rel in waLidStore.mjs package.json package-lock.json set-bot.py; do
         [[ ! -f "/opt/genieacs-agent/$rel" ]] || chmod 640 "/opt/genieacs-agent/$rel"
