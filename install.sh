@@ -81,6 +81,10 @@ detect_genieacs_dir() {
 #  FASE 1: FRESH INSTALL (DARI AWAL - KHUSUS SERVER BARU / ARMBIAN STB)
 # ==============================================================================
 install_fresh_server() {
+    if command -v genieacs-ui >/dev/null 2>&1 || [[ -f /opt/genieacs/genieacs.env ]]; then
+        log_error "Fresh install ditolak: host ini tampak sudah memiliki GenieACS. Jangan gunakan --fresh pada server berisi data."
+    fi
+
     echo -e "\n${BOLD}${BLUE}╔══════════════════════════════════════════════════════════════╗${NC}"
     echo -e "${BOLD}${BLUE}║       🚀 MEMULAI FRESH INSTALL GENIEACS ALL-IN-ONE           ║${NC}"
     echo -e "${BOLD}${BLUE}╚══════════════════════════════════════════════════════════════╝${NC}"
@@ -401,7 +405,34 @@ upgrade_existing_server() {
     fi
     log_info "Direktori GenieACS terdeteksi di: ${BOLD}${g_dir}${NC}"
 
-    # 2. Salin file router native integrated-api.js
+    # 2. Preflight ketat sebelum menyentuh file produksi.
+    log_info "Memeriksa kompatibilitas GenieACS 1.2.16 dan anchor UI (dry-run)..."
+    node "${FILES_DIR}/patch-ui.js" "${g_dir}" || log_error "Preflight UI gagal. Tidak ada file integrasi yang disalin."
+
+    log_info "Memastikan dependensi tanpa mengubah metadata package GenieACS..."
+    if [[ ! -d "${g_dir}/node_modules/koa-router" ]]; then
+        (cd "${g_dir}" && npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router) || log_error "Gagal memasang koa-router."
+    fi
+    if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
+        log_error "Driver mongodb tidak ditemukan. Tidak ada file integrasi yang disalin."
+    fi
+
+    # Backup semua file yang akan disentuh, termasuk environment rahasia dan service.
+    local backup_dir="/var/backups/genieacs-allinone-$(date +%Y%m%d-%H%M%S)"
+    umask 077
+    mkdir -p "$backup_dir"
+    chmod 700 "$backup_dir"
+    for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
+        if [[ -f "${g_dir}/$rel" ]]; then
+            mkdir -p "$backup_dir/$(dirname "$rel")"
+            cp -a "${g_dir}/$rel" "$backup_dir/$rel"
+        fi
+    done
+    if [[ -f /opt/genieacs/genieacs.env ]]; then cp -a /opt/genieacs/genieacs.env "$backup_dir/genieacs.env"; fi
+    if [[ -f /etc/systemd/system/genieacs-whatsapp.service ]]; then cp -a /etc/systemd/system/genieacs-whatsapp.service "$backup_dir/genieacs-whatsapp.service"; fi
+    log_success "Backup privat dibuat di: $backup_dir"
+
+    # 3. Salin file router native integrated-api.js
     log_info "Menyalin file router integrated-api.js..."
     cp -f "${FILES_DIR}/integrated-api.js" "${g_dir}/integrated-api.js"
     chmod 644 "${g_dir}/integrated-api.js"
