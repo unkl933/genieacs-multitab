@@ -1,57 +1,73 @@
 const fs = require('fs');
 const path = require('path');
 
+const EXPECTED_GENIEACS_VERSION = '1.2.16';
+const APPLY = process.argv.includes('--apply');
+
 function patchUi(genieacsDir) {
+  const packagePath = path.join(genieacsDir, 'package.json');
   const binUiPath = path.join(genieacsDir, 'bin', 'genieacs-ui');
-  if (!fs.existsSync(binUiPath)) {
-    throw new Error(`File bin/genieacs-ui tidak ditemukan di: ${binUiPath}`);
+
+  if (!fs.existsSync(packagePath) || !fs.existsSync(binUiPath)) {
+    throw new Error('Instalasi GenieACS tidak lengkap: package.json atau bin/genieacs-ui tidak ditemukan.');
   }
 
-  // Backup original bin/genieacs-ui if not already backed up
-  const backupPath = `${binUiPath}.orig.bak`;
+  const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+  if (pkg.version !== EXPECTED_GENIEACS_VERSION) {
+    throw new Error(
+      `Versi GenieACS ${pkg.version} tidak didukung patch ini. Target yang diverifikasi: ${EXPECTED_GENIEACS_VERSION}. Tidak ada file yang diubah.`
+    );
+  }
+
+  const original = fs.readFileSync(binUiPath, 'utf8');
+  const alreadyPatched = original.includes('integrated-api.js') || original.includes('integratedRouter');
+  const targetAnchor = '_e.use("/api",$r.routes(),$r.allowedMethods());';
+  const occurrences = original.split(targetAnchor).length - 1;
+
+  if (alreadyPatched) {
+    console.log('[Skip] Router integrasi sudah terdeteksi pada bin/genieacs-ui.');
+    return;
+  }
+
+  if (occurrences !== 1) {
+    throw new Error(
+      `Anchor router /api harus ditemukan tepat satu kali; ditemukan ${occurrences}. Patch dibatalkan tanpa perubahan.`
+    );
+  }
+
+  if (!APPLY) {
+    console.log('[Dry run] GenieACS 1.2.16 cocok dan anchor /api ditemukan tepat satu kali.');
+    console.log('Tidak ada file yang diubah. Jalankan kembali dengan --apply setelah backup dan pemeriksaan.');
+    return;
+  }
+
+  const backupPath = `${binUiPath}.server-compat.bak`;
   if (!fs.existsSync(backupPath)) {
-    fs.copyFileSync(binUiPath, backupPath);
+    fs.copyFileSync(binUiPath, backupPath, fs.constants.COPYFILE_EXCL);
     console.log(`[Backup] Salinan asli disimpan di: ${backupPath}`);
-  }
-
-  let content = fs.readFileSync(binUiPath, 'utf8');
-
-  // Check if router hook already exists
-  if (!content.includes('integrated-api.js') && !content.includes('integratedRouter')) {
-    const hook = `try{const path=require("path");const integratedRouter=require(path.resolve(__dirname,"../integrated-api.js"));ie.use(integratedRouter.routes());ie.use(integratedRouter.allowedMethods());console.log("[Integrated All-in-One] Router berhasil dimuat ke genieacs-ui!");}catch(e){console.error("[Integrated All-in-One] Error loading router:",e);}`;
-    const targetAnchor = '_e.use("/api",$r.routes(),$r.allowedMethods());';
-    
-    if (content.includes(targetAnchor)) {
-      content = content.replace(targetAnchor, `${hook}${targetAnchor}`);
-      console.log('[Patch] Hook integratedRouter berhasil disisipkan sebelum /api!');
-    } else {
-      // Fallback: insert before _e.get("/status"
-      const fallbackAnchor = '_e.get("/status",';
-      if (content.includes(fallbackAnchor)) {
-        content = content.replace(fallbackAnchor, `${hook}${fallbackAnchor}`);
-        console.log('[Patch] Hook integratedRouter disisipkan sebelum /status!');
-      } else {
-        throw new Error('Gagal menemukan lokasi injeksi router di bin/genieacs-ui');
-      }
-    }
   } else {
-    console.log('[Skip] Hook router All-in-One sudah terpasang di bin/genieacs-ui.');
+    console.log(`[Backup] Backup sudah ada; tidak ditimpa: ${backupPath}`);
   }
 
-  // Ensure cache-busting timestamp on Ms
-  if (!content.includes('Date.now()')) {
-    const msRegex = /var\s+Ms\s*=\s*['"]app\.js\?v=[^'"]+['"];/;
-    if (msRegex.test(content)) {
-      content = content.replace(msRegex, 'var Ms="app.js?v=allinone?v=" + Date.now();');
-      console.log('[Patch] Cache buster Date.now() berhasil ditambahkan pada script tag!');
+  const hook = `try{const path=require("path");const integratedRouter=require(path.resolve(__dirname,"../integrated-api.js"));ie.use(integratedRouter.routes());ie.use(integratedRouter.allowedMethods());console.log("[Integrated All-in-One] Router berhasil dimuat ke genieacs-ui!");}catch(e){console.error("[Integrated All-in-One] Error loading router:",e);}`;
+  let updated = original.replace(targetAnchor, `${hook}${targetAnchor}`);
+
+  // Cache-busting is limited to the app.js script reference.
+  if (!updated.includes('Date.now()')) {
+    const msRegex = /var\\s+Ms\\s*=\\s*['"]app\\.js\\?v=[^'"]+['"];/;
+    if (msRegex.test(updated)) {
+      updated = updated.replace(msRegex, 'var Ms="app.js?v=" + Date.now();');
     }
   }
 
-  fs.writeFileSync(binUiPath, content, 'utf8');
-  console.log('[Sukses] bin/genieacs-ui berhasil diperbarui!');
+  const mode = fs.statSync(binUiPath).mode;
+  const tempPath = `${binUiPath}.server-compat.tmp`;
+  fs.writeFileSync(tempPath, updated, { encoding: 'utf8', mode });
+  fs.renameSync(tempPath, binUiPath);
+  console.log('[Sukses] Patch UI 1.2.16 diterapkan secara atomik.');
 }
 
-const targetDir = process.argv[2] || '/usr/lib/node_modules/genieacs';
+const targetDir = process.argv.find((arg, index) => index > 1 && !arg.startsWith('--')) || '/usr/lib/node_modules/genieacs';
 try {
   patchUi(targetDir);
 } catch (e) {
