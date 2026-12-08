@@ -409,20 +409,36 @@ upgrade_existing_server() {
     log_info "Memeriksa kompatibilitas GenieACS 1.2.16 dan anchor UI (dry-run)..."
     node "${FILES_DIR}/patch-ui.js" "${g_dir}" || log_error "Preflight UI gagal. Tidak ada file integrasi yang disalin."
 
-    log_info "Memastikan dependensi tanpa mengubah metadata package GenieACS..."
-    if [[ ! -d "${g_dir}/node_modules/koa-router" ]]; then
-        (cd "${g_dir}" && npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router) || log_error "Gagal memasang koa-router."
-    fi
+    # Pastikan alat backup tersedia sebelum menyentuh instalasi produksi.
+    command -v mongodump >/dev/null 2>&1 || log_error "mongodump tidak ditemukan. Pasang MongoDB Database Tools terlebih dahulu; tidak ada file produksi yang diubah."
     if [[ ! -d "${g_dir}/node_modules/mongodb" ]]; then
         log_error "Driver mongodb tidak ditemukan. Tidak ada file integrasi yang disalin."
     fi
 
-    # Backup semua file yang akan disentuh, termasuk environment rahasia dan service.
-    local backup_dir
+    # Buat backup privat file dan database sebelum perubahan apa pun.
+    local backup_dir mongo_conn dump_config
     backup_dir=$(mktemp -d "/var/backups/genieacs-allinone-$(date +%Y%m%d-%H%M%S)-XXXXXX")
     umask 077
-    mkdir -p "$backup_dir"
     chmod 700 "$backup_dir"
+    if [[ ! -f /opt/genieacs/genieacs.env ]]; then
+        log_error "Environment GenieACS tidak ditemukan; backup database tidak dapat dibuat dengan aman."
+    fi
+    mongo_conn=$(grep "^GENIEACS_MONGODB_CONNECTION_URL=" /opt/genieacs/genieacs.env 2>/dev/null | head -n1 | cut -d'=' -f2- || true)
+    if [[ -z "$mongo_conn" || ! "$mongo_conn" =~ ^mongodb(\+srv)?:// ]]; then
+        log_error "URI MongoDB tidak tersedia/valid di environment. Tidak ada perubahan produksi."
+    fi
+    dump_config="$backup_dir/mongodump.yml"
+    MONGO_URI="$mongo_conn" node -e 'process.stdout.write("uri: " + JSON.stringify(process.env.MONGO_URI) + "\\n")' > "$dump_config"
+    chmod 600 "$dump_config"
+    if ! mongodump --config="$dump_config" --archive="$backup_dir/genieacs.archive.gz" --gzip --quiet; then
+        rm -f "$dump_config"
+        log_error "Backup MongoDB gagal. Tidak ada file produksi yang diubah."
+    fi
+    rm -f "$dump_config"
+    if [[ ! -s "$backup_dir/genieacs.archive.gz" ]]; then
+        log_error "Arsip backup MongoDB kosong. Tidak ada file produksi yang diubah."
+    fi
+    log_success "Backup database MongoDB berhasil dibuat (arsip privat)."
     for rel in integrated-api.js public/app.js public/app.css public/bot.html public/peta.html public/mywifi.html public/donasi.html public/voice.html bin/genieacs-ui; do
         if [[ -f "${g_dir}/$rel" ]]; then
             mkdir -p "$backup_dir/$(dirname "$rel")"
@@ -439,6 +455,11 @@ upgrade_existing_server() {
     done
     log_success "Backup privat dibuat di: $backup_dir"
 
+    log_info "Memastikan dependensi tanpa mengubah metadata package GenieACS..."
+    if [[ ! -d "${g_dir}/node_modules/koa-router" ]]; then
+        (cd "${g_dir}" && npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund koa-router) || log_error "Gagal memasang koa-router."
+    fi
+
     # 3. Salin file router native integrated-api.js
     log_info "Menyalin file router integrated-api.js..."
     cp -f "${FILES_DIR}/integrated-api.js" "${g_dir}/integrated-api.js"
@@ -454,8 +475,10 @@ upgrade_existing_server() {
     cp -f "${FILES_DIR}/public/mywifi.html" "${g_dir}/public/mywifi.html"
     cp -f "${FILES_DIR}/public/donasi.html" "${g_dir}/public/donasi.html"
     cp -f "${FILES_DIR}/public/voice.html" "${g_dir}/public/voice.html"
-    chmod 644 "${g_dir}/public/"*
-    chown -R genieacs:genieacs "${g_dir}/public" 2>/dev/null || true
+    for rel in app.js app.css bot.html peta.html mywifi.html donasi.html voice.html; do
+        chmod 644 "${g_dir}/public/$rel"
+        chown genieacs:genieacs "${g_dir}/public/$rel" 2>/dev/null || true
+    done
 
     # 4. Patch bin/genieacs-ui
     log_info "Memodifikasi bin/genieacs-ui untuk mengaktifkan router port 3000..."
@@ -523,10 +546,6 @@ upgrade_existing_server() {
 
     # 9. Seed Database MongoDB (39 VirtualParameters, Presets, Provisions, ODP)
     log_info "Mengimpor 39 VirtualParameters, Presets, dan struktur ODP..."
-    local mongo_conn=""
-    if [[ -f /opt/genieacs/genieacs.env ]]; then
-        mongo_conn=$(grep "^GENIEACS_MONGODB_CONNECTION_URL=" /opt/genieacs/genieacs.env 2>/dev/null | cut -d'=' -f2- || true)
-    fi
     GENIEACS_MONGODB_CONNECTION_URL="${mongo_conn}" node "${FILES_DIR}/seed-mongo.js" "" "${g_dir}" || log_warn "Seeding database dilewati (dokumen yang sudah ada tidak ditimpa)."
 
     # Update otomatis dari UI dinonaktifkan; repo tidak disalin ke /opt dan git safe.directory tidak diubah.
