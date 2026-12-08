@@ -86,7 +86,7 @@ grep -q 'disable genieacs-whatsapp.service' "$SYSTEMCTL_LOG"
 grep -q 'stop genieacs-ui.service' "$SYSTEMCTL_LOG"
 
 # Duplicate manifest keys must be rejected before any target is changed.
-printf 'new-api-again\\n' > "$root/usr/lib/node_modules/genieacs/integrated-api.js"
+printf 'new-api-again\n' > "$root/usr/lib/node_modules/genieacs/integrated-api.js"
 head -n1 "$backup/manifest.tsv" >> "$backup/manifest.tsv"
 if printf 'ROLLBACK\\n' | bash "$tmp/rollback-test-copy.sh" "$backup" >"$tmp/duplicate.out" 2>&1; then
   echo "FAIL: duplicate manifest key unexpectedly accepted" >&2
