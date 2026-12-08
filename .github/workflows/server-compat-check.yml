@@ -59,6 +59,8 @@ jobs:
           grep -q 'trap .on_upgrade_error.*ERR' install.sh
           grep -q "trap 'on_upgrade_error 130' INT" install.sh
           grep -q 'Target file/directory berupa symlink' install.sh
+          grep -q 'assert_no_symlink_parents' install.sh
+          grep -q 'Parent target berupa symlink' install.sh
           grep -q 'Mode --fresh dinonaktifkan' install.sh
           grep -q 'UPGRADE_MUTATION_STARTED=1' install.sh
           grep -q 'GENIEACS_ROLLBACK_CONFIRM=ROLLBACK' install.sh
