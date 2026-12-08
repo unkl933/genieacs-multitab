@@ -72,7 +72,7 @@ The existing upgrade installer is not approved for production use until its file
 - Removed the hardcoded `genie:genie` MongoDB fallback and stopped passing the MongoDB URI as a process argument.
 - Added GenieACS UI-session and role-permission checks to map/ODP read-write endpoints, bot configuration, WhatsApp administration, voice-assistant commands, and logo uploads. Checks use the native `ctx.state.authorizer.hasAccess(resource, level)` permission model (read level 2, write level 3). Because these custom routes query MongoDB directly rather than using GenieACS row-filter/field-validator helpers, they additionally require full administrator rights (`users` level 3 and `permissions` level 3).
 - Redacted Telegram and Gemini credentials from bot-config GET responses. Empty secret fields no longer erase stored values.
-- Added a private bearer token for the WhatsApp-to-agent API. The installer generates it in the protected GenieACS environment file without printing it.
+- Added a private bearer token for the WhatsApp-to-agent API. The installer stores it in `/opt/genieacs-agent/whatsapp.env` (mode 0600) and loads that file only into `genieacs-ui` via a systemd drop-in and the WhatsApp worker. CWMP, NBI, and FS do not inherit this token.
 - Added the missing `waLidStore.mjs` module required by the WhatsApp worker and ensured the installer copies it.
 - Changed the WhatsApp systemd worker from root to the unprivileged `genieacs` account with restricted filesystem access. Removed the upstream hardcoded administrator phone number; the admin list must be configured by the operator.
 - Hardened Wi-Fi portal OTP verification with cryptographic code generation, a five-attempt limit, and TTL indexes matching the actual session/OTP expiry fields.
