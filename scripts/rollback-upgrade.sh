@@ -36,45 +36,74 @@ echo "PERHATIAN: rollback ini memulihkan file dan service, bukan mengembalikan d
 read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
 [[ "$confirm" == "ROLLBACK" ]] || { echo "Dibatalkan."; exit 0; }
 
+validate_item() {
+  local key="$1" state="$2" rel="$3" expected=""
+  case "$key" in
+    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui) expected="${key#genieacs:}" ;;
+    config:genieacs.env) expected="genieacs.env" ;;
+    service:whatsapp) expected="genieacs-whatsapp.service" ;;
+    dropin:ui-token) expected="genieacs-ui.service.d/agent-token.conf" ;;
+    cli:set-bot) expected="set-bot" ;;
+    agent:whatsapp-bot.mjs|agent:waLidStore.mjs|agent:package.json|agent:package-lock.json|agent:set-bot.py|agent:whatsapp.env|agent:node_modules|agent:ui-deps) expected="agent/${key#agent:}" ;;
+    *) echo "Key manifest tidak dikenal: $key" >&2; return 1 ;;
+  esac
+  [[ "$rel" == "$expected" ]] || {
+    echo "Path manifest tidak cocok untuk $key: $rel" >&2; return 1;
+  }
+  case "$state" in
+    PRESENT)
+      [[ -e "$backup_dir/$rel" || -L "$backup_dir/$rel" ]] || {
+        echo "File backup hilang: $rel" >&2; return 1;
+      }
+      ;;
+    ABSENT) ;;
+    *) echo "Status manifest tidak dikenal: $state" >&2; return 1 ;;
+  esac
+}
 restore_item() {
   local key="$1" state="$2" rel="$3" target=""
   case "$key" in
-    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui) target="$g_dir/${key#genieacs:}" ;;
+    genieacs:*) target="$g_dir/${key#genieacs:}" ;;
     config:genieacs.env) target="/opt/genieacs/genieacs.env" ;;
     service:whatsapp) target="/etc/systemd/system/genieacs-whatsapp.service" ;;
     dropin:ui-token) target="/etc/systemd/system/genieacs-ui.service.d/agent-token.conf" ;;
     cli:set-bot) target="/usr/local/bin/set-bot" ;;
-    agent:whatsapp-bot.mjs|agent:waLidStore.mjs|agent:package.json|agent:package-lock.json|agent:set-bot.py|agent:whatsapp.env|agent:node_modules) target="/opt/genieacs-agent/${key#agent:}" ;;
-    *) echo "Key manifest tidak dikenal: $key" >&2; return 1 ;;
-  esac
-  case "$key" in
-    genieacs:integrated-api.js|genieacs:public/app.js|genieacs:public/app.css|genieacs:public/bot.html|genieacs:public/peta.html|genieacs:public/mywifi.html|genieacs:public/donasi.html|genieacs:public/voice.html|genieacs:bin/genieacs-ui) [[ "$rel" == "${key#genieacs:}" ]] || return 1 ;;
-    config:genieacs.env) [[ "$rel" == "genieacs.env" ]] || return 1 ;;
-    service:whatsapp) [[ "$rel" == "genieacs-whatsapp.service" ]] || return 1 ;;
-    dropin:ui-token) [[ "$rel" == "genieacs-ui.service.d/agent-token.conf" ]] || return 1 ;;
-    cli:set-bot) [[ "$rel" == "set-bot" ]] || return 1 ;;
-    agent:whatsapp-bot.mjs|agent:waLidStore.mjs|agent:package.json|agent:package-lock.json|agent:set-bot.py|agent:whatsapp.env|agent:node_modules) [[ "$rel" == "agent/${key#agent:}" ]] || return 1 ;;
+    agent:*) target="/opt/genieacs-agent/${key#agent:}" ;;
   esac
   if [[ "$state" == "PRESENT" ]]; then
-    [[ -e "$backup_dir/$rel" || -L "$backup_dir/$rel" ]] || {
-      echo "File backup hilang: $rel" >&2; return 1;
-    }
     mkdir -p "$(dirname "$target")"
     rm -rf "$target"
     cp -a "$backup_dir/$rel" "$target"
     echo "[RESTORE] $target"
-  elif [[ "$state" == "ABSENT" ]]; then
+  else
     rm -rf "$target"
     echo "[REMOVE] $target (sebelumnya tidak ada)"
-  else
-    echo "Status manifest tidak dikenal: $state" >&2
-    return 1
   fi
 }
-while IFS='|' read -r state key rel; do
-  [[ -n "$state" && -n "$key" && -n "$rel" ]] || {
-    echo "Baris manifest tidak valid. Berhenti." >&2; exit 1;
+
+# Validasi seluruh manifest dan status service sebelum menyentuh file produksi.
+while IFS='|' read -r state key rel extra; do
+  [[ -n "$state" && -n "$key" && -n "$rel" && -z "${extra:-}" ]] || {
+    echo "Baris manifest tidak valid. Tidak ada perubahan." >&2; exit 1;
   }
+  validate_item "$key" "$state" "$rel" || exit 1
+done < "$manifest"
+
+whatsapp_enabled_check="$(sed -n 's/^whatsapp_enabled=//p' "$state_file" | head -n1)"
+whatsapp_active_check="$(sed -n 's/^whatsapp_active=//p' "$state_file" | head -n1)"
+ui_active_check="$(sed -n 's/^ui_active=//p' "$state_file" | head -n1)"
+case "$whatsapp_enabled_check" in enabled|enabled-runtime|disabled|static|indirect|masked|"") ;; *) echo "Status WhatsApp tidak valid." >&2; exit 1 ;; esac
+case "$whatsapp_active_check" in active|inactive|failed|activating|deactivating|"") ;; *) echo "Status WhatsApp aktif tidak valid." >&2; exit 1 ;; esac
+case "$ui_active_check" in active|inactive|failed|activating|deactivating|"") ;; *) echo "Status UI tidak valid." >&2; exit 1 ;; esac
+[[ -s "$backup_dir/genieacs.archive.gz" ]] || {
+  echo "Arsip MongoDB tidak ditemukan/kosong. Tidak ada perubahan." >&2; exit 1;
+}
+
+echo "Validasi manifest selesai; belum ada file yang diubah."
+read -r -p "Ketik ROLLBACK untuk melanjutkan: " confirm
+[[ "$confirm" == "ROLLBACK" ]] || { echo "Dibatalkan."; exit 0; }
+
+while IFS='|' read -r state key rel; do
   restore_item "$key" "$state" "$rel"
 done < "$manifest"
 
@@ -94,6 +123,8 @@ else
 fi
 if [[ "$ui_active" == "active" ]]; then
   systemctl restart genieacs-ui.service
+else
+  systemctl stop genieacs-ui.service 2>/dev/null || true
 fi
 echo
 echo "Rollback file/config selesai."
