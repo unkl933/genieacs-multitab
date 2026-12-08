@@ -27,6 +27,7 @@ const __dirname = path.dirname(__filename);
 const AUTH_FOLDER = process.env.WA_AUTH_FOLDER || path.join(__dirname, 'auth_info_baileys');
 const LID_STORE_FILE = process.env.WA_LID_STORE || path.join(__dirname, 'wa_lid_store.json');
 const AGENT_API_URL = process.env.AGENT_API_URL || 'http://127.0.0.1:3000';
+const AGENT_API_TOKEN = process.env.GENIEACS_AGENT_API_TOKEN || '';
 const HTTP_PORT = parseInt(process.env.WA_HTTP_PORT || '7559', 10);
 
 const lidStore = new WaLidStore(LID_STORE_FILE);
@@ -635,7 +636,10 @@ export async function startWhatsAppBot() {
 
             const agentRes = await fetch(`${AGENT_API_URL}/api/agent_command`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...(AGENT_API_TOKEN ? { Authorization: `Bearer ${AGENT_API_TOKEN}` } : {})
+              },
               body: JSON.stringify(agentPayload)
             });
 
