@@ -445,7 +445,7 @@ upgrade_existing_server() {
         log_error "File environment GenieACS tidak ditemukan: $genieacs_env"
     fi
     if ! grep -q '^GENIEACS_AGENT_API_TOKEN=' "$genieacs_env"; then
-        printf '\\nGENIEACS_AGENT_API_TOKEN=%s\\n' "$(openssl rand -hex 32)" >> "$genieacs_env"
+        printf '\nGENIEACS_AGENT_API_TOKEN=%s\n' "$(openssl rand -hex 32)" >> "$genieacs_env"
     fi
     chmod 600 "$genieacs_env"
     chown genieacs:genieacs "$genieacs_env"
@@ -456,8 +456,8 @@ upgrade_existing_server() {
     fi
     chown -R genieacs:genieacs /opt/genieacs-agent
     chmod 750 /opt/genieacs-agent
-    find /opt/genieacs-agent -type d -exec chmod 750 {} \\;
-    find /opt/genieacs-agent -type f -exec chmod 640 {} \\;
+    find /opt/genieacs-agent -type d -exec chmod 750 {} \;
+    find /opt/genieacs-agent -type f -exec chmod 640 {} \;
     chmod 750 /opt/genieacs-agent/whatsapp-bot.mjs
 
     # Pasang service systemd WhatsApp
