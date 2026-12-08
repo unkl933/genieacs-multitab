@@ -263,12 +263,12 @@
     .orb-ring.r3 { width: 340px; height: 340px; border-color: rgba(255, 255, 255, 0.05); }
 
     .voice-orb {
-      width: 184px;
-      height: 184px;
+      width: 192px;
+      height: 192px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 28%, #1e3a8a 0%, #0f172a 72%, #020617 100%);
-      border: 2.5px solid rgba(96, 165, 250, 0.55);
-      box-shadow: 0 0 48px rgba(59, 130, 246, 0.5), inset 0 0 28px rgba(96, 165, 250, 0.25);
+      background: radial-gradient(circle at 50% 30%, #1e3a8a 0%, #0f172a 72%, #020617 100%);
+      border: 3px solid rgba(96, 165, 250, 0.6);
+      box-shadow: 0 0 48px rgba(59, 130, 246, 0.5), inset 0 0 24px rgba(96, 165, 250, 0.25);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -291,8 +291,8 @@
     }
 
     .ai-humanoid-svg {
-      width: 170px;
-      height: 170px;
+      width: 184px;
+      height: 184px;
       display: block;
       transition: transform 0.3s ease;
     }
@@ -320,46 +320,80 @@
       text-shadow: none !important;
     }
 
-    /* Avatar Facial Animations */
-    .ai-eye-group {
-      transform-origin: center 79px;
-      animation: avatarBlink 4.6s infinite;
-    }
-
-    .ai-mouth-talk {
+    /* Speaking Voice Bars Overlay at bottom of avatar */
+    .cs-voice-bars {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
       opacity: 0;
-      transform-origin: 100px 104px;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      z-index: 3;
     }
-
-    .ai-mouth-smile {
+    .cs-voice-bars span {
+      width: 3px;
+      height: 4px;
+      border-radius: 2px;
+      background: #f472b6;
+    }
+    .voice-orb.speaking .cs-voice-bars {
       opacity: 1;
-      transition: opacity 0.2s ease;
+    }
+    .voice-orb.speaking .cs-voice-bars span:nth-child(1) { animation: csEq 0.45s ease-in-out infinite alternate; }
+    .voice-orb.speaking .cs-voice-bars span:nth-child(2) { animation: csEq 0.32s ease-in-out 0.1s infinite alternate; }
+    .voice-orb.speaking .cs-voice-bars span:nth-child(3) { animation: csEq 0.4s ease-in-out 0.2s infinite alternate; }
+    .voice-orb.speaking .cs-voice-bars span:nth-child(4) { animation: csEq 0.28s ease-in-out 0.05s infinite alternate; }
+    .voice-orb.speaking .cs-voice-bars span:nth-child(5) { animation: csEq 0.38s ease-in-out 0.15s infinite alternate; }
+
+    /* Human CS Facial Animations */
+    .ai-eye-group {
+      transform-origin: 100px 84px;
+      animation: avatarBlink 4.4s infinite;
     }
 
-    .ai-headset-led {
-      fill: #38bdf8;
-      transition: fill 0.3s ease;
+    .cs-mouth-idle {
+      opacity: 1;
+      transition: opacity 0.15s ease;
     }
 
+    .cs-mouth-talk {
+      opacity: 0;
+      transform-origin: 100px 109px;
+    }
+
+    .cs-brows {
+      transition: transform 0.25s ease;
+    }
+
+    .ai-headset-led,
     .ai-mic-led {
       fill: #38bdf8;
       transition: fill 0.3s ease;
     }
 
     .ai-head-group {
-      transform-origin: 100px 128px;
+      transform-origin: 100px 134px;
       transition: transform 0.35s ease;
     }
 
     .voice-orb:hover {
-      transform: scale(1.05);
+      transform: scale(1.04);
     }
 
     /* Orb States */
     .voice-orb.listening {
-      background: radial-gradient(circle at 35% 28%, #065f46 0%, #064e3b 55%, #022c22 100%);
-      border-color: rgba(52, 211, 153, 0.8);
-      box-shadow: 0 0 60px rgba(16, 185, 129, 0.7), inset 0 0 32px rgba(52, 211, 153, 0.3);
+      background: radial-gradient(circle at 50% 30%, #065f46 0%, #064e3b 55%, #022c22 100%);
+      border-color: rgba(52, 211, 153, 0.85);
+      box-shadow: 0 0 60px rgba(16, 185, 129, 0.7), inset 0 0 30px rgba(52, 211, 153, 0.25);
       animation: orbPulseListening 1.5s ease-in-out infinite;
     }
     .voice-orb.listening .orb-mini-badge {
@@ -371,13 +405,16 @@
       animation: ledPulse 0.9s ease-in-out infinite alternate;
     }
     .voice-orb.listening .ai-head-group {
-      transform: rotate(-2deg) translateY(-1px);
+      transform: rotate(-2.2deg) translateY(-1px);
+    }
+    .voice-orb.listening .cs-brows {
+      transform: translateY(-1.5px);
     }
 
     .voice-orb.thinking {
-      background: radial-gradient(circle at 35% 28%, #5b21b6 0%, #3b0764 60%, #1e1b4b 100%);
-      border-color: rgba(192, 132, 252, 0.8);
-      box-shadow: 0 0 60px rgba(139, 92, 246, 0.75), inset 0 0 32px rgba(192, 132, 252, 0.3);
+      background: radial-gradient(circle at 50% 30%, #5b21b6 0%, #3b0764 60%, #1e1b4b 100%);
+      border-color: rgba(192, 132, 252, 0.85);
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.75), inset 0 0 30px rgba(192, 132, 252, 0.25);
       animation: orbPulseThinking 1.6s ease-in-out infinite;
     }
     .voice-orb.thinking .orb-mini-badge {
@@ -396,9 +433,9 @@
     }
 
     .voice-orb.speaking {
-      background: radial-gradient(circle at 35% 28%, #9d174d 0%, #500724 62%, #1e1b4b 100%);
-      border-color: rgba(244, 114, 182, 0.85);
-      box-shadow: 0 0 70px rgba(236, 72, 153, 0.8), inset 0 0 36px rgba(244, 114, 182, 0.35);
+      background: radial-gradient(circle at 50% 30%, #9d174d 0%, #500724 62%, #1e1b4b 100%);
+      border-color: rgba(244, 114, 182, 0.9);
+      box-shadow: 0 0 70px rgba(236, 72, 153, 0.8), inset 0 0 34px rgba(244, 114, 182, 0.3);
       animation: orbPulseSpeaking 0.85s ease-in-out infinite alternate;
     }
     .voice-orb.speaking .orb-mini-badge {
@@ -409,25 +446,39 @@
       fill: #f472b6;
       animation: ledPulse 0.35s ease-in-out infinite alternate;
     }
-    .voice-orb.speaking .ai-mouth-smile {
+    .voice-orb.speaking .cs-mouth-idle {
       opacity: 0;
     }
-    .voice-orb.speaking .ai-mouth-talk {
+    .voice-orb.speaking .cs-mouth-talk {
       opacity: 1;
-      animation: avatarSpeakMouth 0.34s ease-in-out infinite alternate;
+      animation: humanLipSync 0.42s ease-in-out infinite;
+    }
+    .voice-orb.speaking .cs-brows {
+      animation: browTalk 1.6s ease-in-out infinite;
     }
     .voice-orb.speaking .ai-head-group {
-      animation: avatarHeadNod 1.4s ease-in-out infinite;
+      animation: avatarHeadNod 1.5s ease-in-out infinite;
     }
 
     @keyframes avatarBlink {
-      0%, 46%, 50%, 100% { transform: scaleY(1); }
-      48% { transform: scaleY(0.08); }
+      0%, 45%, 49%, 100% { transform: scaleY(1); }
+      47% { transform: scaleY(0.06); }
     }
-    @keyframes avatarSpeakMouth {
-      0% { transform: scaleY(0.35) scaleX(0.92); }
-      50% { transform: scaleY(1.15) scaleX(1.04); }
-      100% { transform: scaleY(0.65) scaleX(0.98); }
+    @keyframes humanLipSync {
+      0%   { transform: scaleY(0.28) scaleX(0.92); }
+      25%  { transform: scaleY(1.05) scaleX(1.04); }
+      50%  { transform: scaleY(0.55) scaleX(0.95); }
+      75%  { transform: scaleY(1.18) scaleX(1.06); }
+      100% { transform: scaleY(0.32) scaleX(0.92); }
+    }
+    @keyframes browTalk {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-2px); }
+      70% { transform: translateY(0.5px); }
+    }
+    @keyframes csEq {
+      0% { height: 3px; }
+      100% { height: 14px; }
     }
     @keyframes avatarHeadNod {
       0%, 100% { transform: rotate(0deg) translateY(0); }
@@ -436,8 +487,8 @@
     }
     @keyframes eyeLookThink {
       0%, 100% { transform: translateX(0); }
-      35% { transform: translateX(2.5px) translateY(-1px); }
-      70% { transform: translateX(-2.5px) translateY(-1px); }
+      35% { transform: translateX(2.2px) translateY(-1px); }
+      70% { transform: translateX(-2.2px) translateY(-1px); }
     }
     @keyframes ledPulse {
       0% { opacity: 0.55; }
@@ -862,98 +913,125 @@
           <canvas id="visualizerCanvas" width="320" height="320"></canvas>
           <div id="voiceOrb" class="voice-orb" title="Klik untuk Berbicara / Hentikan Jawaban">
             <div class="voice-orb-avatar-clip">
-              <!-- Interactive Humanoid AI CS Avatar -->
-              <svg class="ai-humanoid-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Asisten AI CS">
+              <!-- Friendly Human Customer Service Avatar with Lip-Sync Animation -->
+              <svg class="ai-humanoid-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar CS Manusia">
                 <defs>
-                  <linearGradient id="suitGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#334155"/>
+                  <linearGradient id="csHairBack" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#3b2314"/>
+                    <stop offset="100%" stop-color="#1e1008"/>
+                  </linearGradient>
+                  <linearGradient id="csHairFront" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#4e2f1c"/>
+                    <stop offset="60%" stop-color="#2e1a0e"/>
+                    <stop offset="100%" stop-color="#1c0f08"/>
+                  </linearGradient>
+                  <linearGradient id="csSkin" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fde4d2"/>
+                    <stop offset="65%" stop-color="#f3c5a6"/>
+                    <stop offset="100%" stop-color="#e3ab88"/>
+                  </linearGradient>
+                  <linearGradient id="csNeck" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#dfa27e"/>
+                    <stop offset="100%" stop-color="#f2c4a5"/>
+                  </linearGradient>
+                  <linearGradient id="csBlazer" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#1e3a8a"/>
                     <stop offset="100%" stop-color="#0f172a"/>
-                  </linearGradient>
-                  <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#f8fafc"/>
-                    <stop offset="55%" stop-color="#e2e8f0"/>
-                    <stop offset="100%" stop-color="#cbd5e1"/>
-                  </linearGradient>
-                  <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#1e293b"/>
-                    <stop offset="100%" stop-color="#0f172a"/>
-                  </linearGradient>
-                  <linearGradient id="collarAccent" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stop-color="#38bdf8"/>
-                    <stop offset="100%" stop-color="#6366f1"/>
                   </linearGradient>
                 </defs>
 
-                <!-- Shoulders & CS Uniform -->
-                <path d="M30 200 C34 156, 62 142, 100 142 C138 142, 166 156, 170 200 Z" fill="url(#suitGrad)"/>
-                <!-- Tech Collar Trim -->
-                <path d="M74 144 L100 172 L126 144" fill="none" stroke="url(#collarAccent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <!-- Inner Shirt V -->
-                <path d="M84 144 L100 166 L116 144 Z" fill="#e2e8f0" opacity="0.9"/>
-                <!-- Subtle Chest Badge -->
-                <rect x="122" y="168" width="20" height="7" rx="3.5" fill="#38bdf8" opacity="0.75"/>
+                <!-- Back Hair Silhouette -->
+                <path d="M52 78 C46 116, 48 148, 58 164 L142 164 C152 148, 154 116, 148 78 C144 40, 56 40, 52 78 Z" fill="url(#csHairBack)"/>
+
+                <!-- Shoulders & Corporate Navy Blazer -->
+                <path d="M26 200 C30 156, 60 142, 100 142 C140 142, 170 156, 174 200 Z" fill="url(#csBlazer)"/>
+                <!-- White Collared Shirt -->
+                <path d="M77 142 L100 176 L123 142 Z" fill="#f8fafc"/>
+                <!-- Blazer Lapels -->
+                <path d="M77 142 L68 158 L84 166 L100 176 L116 166 L132 158 L123 142 L100 176 Z" fill="#172554" opacity="0.65"/>
+                <!-- Corporate Name Tag -->
+                <rect x="122" y="168" width="24" height="10" rx="3" fill="#e2e8f0" opacity="0.9"/>
+                <rect x="125" y="171" width="12" height="2.2" rx="1" fill="#1e3a8a"/>
+                <rect x="125" y="174.5" width="17" height="1.8" rx="1" fill="#64748b"/>
 
                 <!-- Neck -->
-                <rect x="87" y="122" width="26" height="26" rx="10" fill="#cbd5e1"/>
-                <path d="M87 132 Q100 140 113 132" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.5"/>
+                <path d="M88 122 L88 146 Q100 154 112 146 L112 122 Z" fill="url(#csNeck)"/>
 
-                <!-- Head Group (Animates gently when listening/speaking) -->
+                <!-- Head Group -->
                 <g class="ai-head-group">
-                  <!-- Headset Band -->
-                  <path d="M52 84 C52 38, 148 38, 148 84" fill="none" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
-                  <path d="M56 80 C56 43, 144 43, 144 80" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                  <!-- Headset Arch -->
+                  <path d="M53 84 C53 36, 147 36, 147 84" fill="none" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+                  <path d="M56 80 C56 41, 144 41, 144 80" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
 
-                  <!-- Face / Humanoid Head -->
-                  <path d="M60 76 C60 44, 140 44, 140 76 L138 96 C136 118, 119 130, 100 130 C81 130, 64 118, 62 96 Z" fill="url(#skinGrad)" stroke="#94a3b8" stroke-width="1.2"/>
+                  <!-- Ears -->
+                  <ellipse cx="60" cy="92" rx="6" ry="9" fill="#ebb594"/>
+                  <ellipse cx="140" cy="92" rx="6" ry="9" fill="#ebb594"/>
 
-                  <!-- Sleek Humanoid Hair / Crown -->
-                  <path d="M59 74 C60 42, 140 42, 141 74 C132 58, 116 54, 100 54 C84 54, 68 58, 59 74 Z" fill="url(#hairGrad)"/>
-                  <path d="M74 52 Q100 46 126 52" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+                  <!-- Human Face -->
+                  <path d="M62 76 C62 46, 138 46, 138 76 L137 94 C135 119, 118 133, 100 133 C82 133, 65 119, 63 94 Z" fill="url(#csSkin)"/>
 
-                  <!-- Subtle Robotic Cheek Seam Lines -->
-                  <path d="M66 94 L73 98 L73 108" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.45"/>
-                  <path d="M134 94 L127 98 L127 108" fill="none" stroke="#94a3b8" stroke-width="1" opacity="0.45"/>
+                  <!-- Soft Rosy Cheeks -->
+                  <ellipse cx="75" cy="100" rx="8.5" ry="4.5" fill="#fb7185" opacity="0.22"/>
+                  <ellipse cx="125" cy="100" rx="8.5" ry="4.5" fill="#fb7185" opacity="0.22"/>
 
-                  <!-- Eyebrows -->
-                  <path d="M73 71 Q82 67 90 70" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
-                  <path d="M110 70 Q118 67 127 71" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+                  <!-- Natural Front Hair & Side Bangs -->
+                  <path d="M58 84 C56 44, 144 44, 142 84 C136 66, 124 58, 108 55 C94 65, 76 70, 58 84 Z" fill="url(#csHairFront)"/>
+                  <path d="M108 55 C124 58, 135 67, 141 85 C139 62, 125 49, 108 55 Z" fill="#3b2314" opacity="0.6"/>
 
-                  <!-- Eyes with Auto-Blink -->
+                  <!-- Natural Eyebrows -->
+                  <g class="cs-brows">
+                    <path d="M72 75 Q81 71 90 74" fill="none" stroke="#3b2314" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M110 74 Q119 71 128 75" fill="none" stroke="#3b2314" stroke-width="2.4" stroke-linecap="round"/>
+                  </g>
+
+                  <!-- Natural Human Eyes with Auto-Blink -->
                   <g class="ai-eye-group">
-                    <ellipse cx="82" cy="80" rx="8.5" ry="6.2" fill="#0f172a"/>
-                    <ellipse cx="118" cy="80" rx="8.5" ry="6.2" fill="#0f172a"/>
+                    <!-- Eye Whites -->
+                    <ellipse cx="81" cy="85" rx="8.2" ry="5.6" fill="#ffffff"/>
+                    <ellipse cx="119" cy="85" rx="8.2" ry="5.6" fill="#ffffff"/>
+                    <!-- Irises & Pupils -->
                     <g class="ai-pupils">
-                      <circle cx="82" cy="80" r="3.6" fill="#38bdf8"/>
-                      <circle cx="118" cy="80" r="3.6" fill="#38bdf8"/>
-                      <circle cx="83.6" cy="78.4" r="1.4" fill="#ffffff"/>
-                      <circle cx="119.6" cy="78.4" r="1.4" fill="#ffffff"/>
+                      <circle cx="81" cy="85" r="4.2" fill="#451a03"/>
+                      <circle cx="119" cy="85" r="4.2" fill="#451a03"/>
+                      <circle cx="81" cy="85" r="2.1" fill="#0f172a"/>
+                      <circle cx="119" cy="85" r="2.1" fill="#0f172a"/>
+                      <circle cx="82.6" cy="83.4" r="1.4" fill="#ffffff"/>
+                      <circle cx="120.6" cy="83.4" r="1.4" fill="#ffffff"/>
                     </g>
+                    <!-- Upper Eyelash Lines -->
+                    <path d="M72 84 Q81 78 90 84" fill="none" stroke="#1e1008" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M110 84 Q119 78 128 84" fill="none" stroke="#1e1008" stroke-width="2.2" stroke-linecap="round"/>
                   </g>
 
-                  <!-- Soft Nose -->
-                  <path d="M100 84 L98 94 Q100 96 102 94" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/>
+                  <!-- Gentle Human Nose -->
+                  <path d="M100 88 L98.5 97 Q100 99 102.5 97" fill="none" stroke="#c98d6b" stroke-width="1.6" stroke-linecap="round"/>
 
-                  <!-- Friendly Smile (Idle / Listening / Thinking) -->
-                  <path class="ai-mouth-smile" d="M88 105 Q100 114 112 105" fill="none" stroke="#334155" stroke-width="2.8" stroke-linecap="round"/>
-
-                  <!-- Animated Talking Mouth (Speaking) -->
-                  <g class="ai-mouth-talk">
-                    <rect x="88" y="101" width="24" height="11" rx="5.5" fill="#1e293b"/>
-                    <rect x="92" y="105" width="16" height="3.2" rx="1.6" fill="#f472b6"/>
+                  <!-- Idle / Listening Friendly Human Smile -->
+                  <g class="cs-mouth-idle">
+                    <path d="M89 108 Q100 117 111 108" fill="none" stroke="#be5a68" stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M92 109 Q100 113 108 109" fill="#ffffff" opacity="0.85"/>
                   </g>
 
-                  <!-- Left & Right Headset Earcups -->
-                  <rect x="46" y="70" width="13" height="28" rx="6.5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-                  <rect x="141" y="70" width="13" height="28" rx="6.5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
-                  <rect class="ai-headset-led" x="49" y="77" width="4" height="14" rx="2"/>
-                  <rect class="ai-headset-led" x="147" y="77" width="4" height="14" rx="2"/>
+                  <!-- Speaking Animated Human Mouth (Lip-Sync) -->
+                  <g class="cs-mouth-talk">
+                    <ellipse cx="100" cy="110" rx="10.5" ry="6.8" fill="#881337" stroke="#be5a68" stroke-width="1.8"/>
+                    <path d="M92 106 Q100 109 108 106" fill="#ffffff"/>
+                    <ellipse cx="100" cy="114" rx="5.5" ry="2.2" fill="#fb7185" opacity="0.8"/>
+                  </g>
 
-                  <!-- CS Headset Boom Mic -->
-                  <path d="M52 94 Q55 114 82 113" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
-                  <circle cx="83" cy="113" r="4" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
-                  <circle class="ai-mic-led" cx="83" cy="113" r="1.8"/>
+                  <!-- Sleek Call-Center Headset Earcups -->
+                  <rect x="48" y="76" width="11" height="24" rx="5.5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                  <rect x="141" y="76" width="11" height="24" rx="5.5" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                  <rect class="ai-headset-led" x="50.5" y="82" width="3.5" height="12" rx="1.8"/>
+                  <rect class="ai-headset-led" x="146" y="82" width="3.5" height="12" rx="1.8"/>
+
+                  <!-- Slim Boom Mic -->
+                  <path d="M53 96 Q57 115 84 114" fill="none" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>
+                  <ellipse cx="85" cy="114" rx="4.2" ry="3.2" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+                  <circle class="ai-mic-led" cx="85" cy="114" r="1.5"/>
                 </g>
               </svg>
+              <div class="cs-voice-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
             </div>
             <span class="orb-mini-badge" aria-hidden="true"><i id="orbIcon" class="bi bi-mic-fill"></i></span>
           </div>
