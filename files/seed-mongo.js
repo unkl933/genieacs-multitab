@@ -64,17 +64,33 @@ async function seedMongo(mongoUrl, gDir) {
   // 1. Virtual Parameters
   if (Array.isArray(seed.virtualParameters)) {
     let vpCount = 0;
-    let vpSkipped = 0;
+    let vpUpdated = 0;
+    let vpUnchanged = 0;
+    const managedScriptParameters = new Set(['RXPower', 'gettemp']);
+
     for (const vp of seed.virtualParameters) {
-      const result = await db.collection('virtualParameters').updateOne(
-        { _id: vp._id },
-        { $setOnInsert: vp },
-        { upsert: true }
-      );
-      if (result.upsertedCount) vpCount++;
-      else vpSkipped++;
+      let result;
+      if (managedScriptParameters.has(vp._id) && typeof vp.script === 'string') {
+        // Sinkronkan hanya script VP optik yang dikelola project; field lain tetap dipertahankan.
+        result = await db.collection('virtualParameters').updateOne(
+          { _id: vp._id },
+          { $set: { script: vp.script } },
+          { upsert: true }
+        );
+        if (result.upsertedCount) vpCount++;
+        else if (result.modifiedCount) vpUpdated++;
+        else vpUnchanged++;
+      } else {
+        result = await db.collection('virtualParameters').updateOne(
+          { _id: vp._id },
+          { $setOnInsert: vp },
+          { upsert: true }
+        );
+        if (result.upsertedCount) vpCount++;
+        else vpUnchanged++;
+      }
     }
-    console.log(`[Seed] VirtualParameters baru: ${vpCount}; sudah ada dan tidak diubah: ${vpSkipped}.`);
+    console.log(`[Seed] VirtualParameters baru: ${vpCount}; script optik diperbarui: ${vpUpdated}; sudah sesuai/tidak dikelola: ${vpUnchanged}.`);
   }
 
   // 2. Presets
@@ -96,17 +112,32 @@ async function seedMongo(mongoUrl, gDir) {
   // 3. Provisions
   if (Array.isArray(seed.provisions)) {
     let prCount = 0;
-    let prSkipped = 0;
+    let prUpdated = 0;
+    let prUnchanged = 0;
+
     for (const pr of seed.provisions) {
-      const result = await db.collection('provisions').updateOne(
-        { _id: pr._id },
-        { $setOnInsert: pr },
-        { upsert: true }
-      );
-      if (result.upsertedCount) prCount++;
-      else prSkipped++;
+      let result;
+      if (pr._id === 'default' && typeof pr.script === 'string') {
+        // Provision default adalah provision bawaan project dan perlu ikut diperbarui saat upgrade.
+        result = await db.collection('provisions').updateOne(
+          { _id: pr._id },
+          { $set: { script: pr.script } },
+          { upsert: true }
+        );
+        if (result.upsertedCount) prCount++;
+        else if (result.modifiedCount) prUpdated++;
+        else prUnchanged++;
+      } else {
+        result = await db.collection('provisions').updateOne(
+          { _id: pr._id },
+          { $setOnInsert: pr },
+          { upsert: true }
+        );
+        if (result.upsertedCount) prCount++;
+        else prUnchanged++;
+      }
     }
-    console.log(`[Seed] Provisions baru: ${prCount}; sudah ada dan tidak diubah: ${prSkipped}.`);
+    console.log(`[Seed] Provisions baru: ${prCount}; provision default diperbarui: ${prUpdated}; lainnya dipertahankan: ${prUnchanged}.`);
   }
 
   // 4. UI Configs (Filters, MultiTabs, Charts, etc.)
