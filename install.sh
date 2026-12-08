@@ -481,8 +481,9 @@ upgrade_existing_server() {
     fi
     # Worker WhatsApp tidak memerlukan hak root; pastikan akun layanannya tersedia.
     if ! id genieacs >/dev/null 2>&1; then
-        log_error "User sistem 'genieacs' tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
+        log_error "User sistem genieacs tidak ditemukan. Batalkan pemasangan worker agar tidak berjalan sebagai root."
     fi
+    if grep -q '^GENIEACS_AGENT_API_TOKEN=$' "$genieacs_env"; then
         sed -i '/^GENIEACS_AGENT_API_TOKEN=$/d' "$genieacs_env"
     fi
     if ! grep -q '^GENIEACS_AGENT_API_TOKEN=.' "$genieacs_env"; then
@@ -499,8 +500,8 @@ upgrade_existing_server() {
     # Pasang service systemd WhatsApp
     cp -f "${FILES_DIR}/systemd/genieacs-whatsapp.service" /etc/systemd/system/genieacs-whatsapp.service
     systemctl daemon-reload
-    systemctl enable --now genieacs-whatsapp.service 2>/dev/null || true
-    log_success "Service WhatsApp Bot berhasil dipasang dan diaktifkan."
+    systemctl enable --now genieacs-whatsapp.service || log_error "WhatsApp service gagal diaktifkan; periksa journalctl -u genieacs-whatsapp."
+    log_success "WhatsApp service berhasil diaktifkan."
 
     # 7. Pasang CLI Helper set-bot (jika file tersedia)
     if [[ -f "${FILES_DIR}/set-bot.py" ]]; then
