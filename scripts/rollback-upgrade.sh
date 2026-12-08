@@ -154,7 +154,8 @@ for dir in /opt/genieacs-agent /etc/systemd/system/genieacs-ui.service.d; do
 done
 
 restore_directory_state() {
-  local key="$1" target="$2" state="${directory_states[$key]}"
+  local key="$1" target="$2" state
+  state="${directory_states[$key]}"
   if [[ "$state" == "ABSENT" ]]; then
     [[ ! -L "$target" ]] || { echo "Menolak direktori target berupa symlink: $target" >&2; return 1; }
     if [[ -d "$target" ]]; then
