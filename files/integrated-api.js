@@ -893,11 +893,10 @@ router.post(['/api/customer/request_otp', '/bot-proxy/api/customer/request_otp']
       { upsert: true }
     );
 
-    ctx.cookies.set('customer_token', token, { httpOnly: false, maxAge: 86400000, sameSite: 'lax' });
+    ctx.cookies.set('customer_token', token, { httpOnly: true, secure: ctx.secure, maxAge: 86400000, sameSite: 'strict' });
     ctx.body = {
       success: true,
       otp_required: false,
-      token,
       message: 'Login berhasil! Mengalihkan ke dashboard WiFi...'
     };
     return;
@@ -1005,18 +1004,15 @@ router.post(['/api/customer/verify_otp', '/bot-proxy/api/customer/verify_otp'], 
     { upsert: true }
   );
 
-  ctx.cookies.set('customer_token', token, { httpOnly: false, maxAge: 86400000, sameSite: 'lax' });
+  ctx.cookies.set('customer_token', token, { httpOnly: true, secure: ctx.secure, maxAge: 86400000, sameSite: 'strict' });
   ctx.body = {
     success: true,
-    token,
     message: 'Verifikasi berhasil!'
   };
 });
 
 router.get(['/api/customer/info', '/bot-proxy/api/customer/info'], async ctx => {
-  const token = ctx.cookies.get('customer_token') ||
-                ctx.headers.authorization?.replace(/^Bearer\s+/i, '') ||
-                ctx.query.token;
+  const token = ctx.cookies.get('customer_token');
 
   const database = await getDb();
   if (!database) {
@@ -1133,9 +1129,7 @@ function sendNbiTask(deviceId, taskBody) {
 }
 
 router.post(['/api/customer/update_wifi', '/bot-proxy/api/customer/update_wifi'], async ctx => {
-  const token = ctx.cookies.get('customer_token') ||
-                ctx.headers.authorization?.replace(/^Bearer\s+/i, '') ||
-                ctx.query.token;
+  const token = ctx.cookies.get('customer_token');
 
   const database = await getDb();
   if (!database) {
@@ -1188,9 +1182,7 @@ router.post(['/api/customer/update_wifi', '/bot-proxy/api/customer/update_wifi']
 });
 
 router.post(['/api/customer/reboot', '/bot-proxy/api/customer/reboot'], async ctx => {
-  const token = ctx.cookies.get('customer_token') ||
-                ctx.headers.authorization?.replace(/^Bearer\s+/i, '') ||
-                ctx.query.token;
+  const token = ctx.cookies.get('customer_token');
 
   const database = await getDb();
   if (!database) {
@@ -1213,7 +1205,7 @@ router.post(['/api/customer/reboot', '/bot-proxy/api/customer/reboot'], async ct
 });
 
 router.post(['/api/customer/logout', '/bot-proxy/api/customer/logout'], async ctx => {
-  const token = ctx.cookies.get('customer_token') || ctx.query.token;
+  const token = ctx.cookies.get('customer_token');
   const database = await getDb();
   if (token && database) {
     await database.collection('customer_sessions').deleteOne({ _id: token });
