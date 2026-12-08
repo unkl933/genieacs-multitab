@@ -72,6 +72,18 @@ function formatDate(d = new Date()) {
 
 const router = new Router();
 
+// Admin/map endpoints must be called from an authenticated GenieACS UI session.
+// Fail closed when the host UI does not populate ctx.state.user.
+function requireUiAuthentication(ctx) {
+  const username = ctx.state && ctx.state.user && ctx.state.user.username;
+  if (typeof username !== 'string' || !username.trim()) {
+    ctx.status = 401;
+    ctx.body = { success: false, error: 'Autentikasi GenieACS diperlukan.' };
+    return false;
+  }
+  return true;
+}
+
 // ==================== 1. VOICE & STATIC PAGES ROUTER ====================
 
 // ==================== 1. ULTRA-LIGHTWEIGHT VOICE & TTS ENGINE (BILLING-RTRW METHOD) ====================
@@ -298,7 +310,7 @@ router.post(['/api/voice-assistant/ask', '/bot-proxy/api/voice-assistant/ask'], 
 
   const res = await handleAgentCommand({
     text: rawMessage,
-    isAdmin: reqBody.isAdmin !== undefined ? reqBody.isAdmin : true,
+    isAdmin: false, // Privilege flags from browser requests are never trusted.
     sender: reqBody.sender || 'voice_assistant_user'
   });
 
@@ -314,11 +326,8 @@ router.post(['/api/voice-assistant/ask', '/bot-proxy/api/voice-assistant/ask'], 
 });
 
 router.get(['/voice', '/voice.html', '/bot-proxy/voice', '/bot-proxy/voice.html', '/asisten', '/suara'], async ctx => {
-  const jwt = ctx.cookies.get('genieacs-ui-jwt');
-  const isAuth = jwt || (ctx.state && ctx.state.user && ctx.state.user.username);
-  if (!isAuth) {
-    return ctx.redirect('/login');
-  }
+  if (!requireUiAuthentication(ctx)) return;
+  if (!requireUiAuthentication(ctx)) return ctx.redirect('/login');
   const file = path.join(PUBLIC_DIR, 'voice.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -330,6 +339,7 @@ router.get(['/voice', '/voice.html', '/bot-proxy/voice', '/bot-proxy/voice.html'
 });
 
 router.get(['/peta', '/peta.html', '/bot-proxy/peta'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const file = path.join(PUBLIC_DIR, 'peta.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -363,6 +373,7 @@ router.get(['/donasi', '/donasi.html', '/bot-proxy/donasi'], async ctx => {
 });
 
 router.get(['/bot', '/bot.html', '/bot-proxy', '/bot-proxy/', '/bot-config', '/admin/bot'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const file = path.join(PUBLIC_DIR, 'bot.html');
   if (fs.existsSync(file)) {
     ctx.type = 'text/html; charset=utf-8';
@@ -377,6 +388,7 @@ router.get(['/bot', '/bot.html', '/bot-proxy', '/bot-proxy/', '/bot-config', '/a
 
 // GET /api/geo/device
 router.get(['/api/geo/device', '/bot-proxy/api/geo/device'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const devId = (ctx.query.id || ctx.query._id || '').trim();
   if (!devId) {
     ctx.body = { success: false, message: 'Parameter id tidak boleh kosong' };
@@ -456,6 +468,7 @@ router.get(['/api/geo/device', '/bot-proxy/api/geo/device'], async ctx => {
 
 // POST /api/geo/device
 router.post(['/api/geo/device', '/bot-proxy/api/geo/device'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const req = ctx.request.body || {};
   const devId = (req._id || req.id || '').trim();
   if (!devId) {
@@ -514,6 +527,7 @@ router.post(['/api/geo/device', '/bot-proxy/api/geo/device'], async ctx => {
 
 // POST /api/geo/device/delete
 router.post(['/api/geo/device/delete', '/bot-proxy/api/geo/device/delete'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const req = ctx.request.body || {};
   const devId = (req._id || req.id || '').trim();
   if (!devId) {
@@ -533,6 +547,7 @@ router.post(['/api/geo/device/delete', '/bot-proxy/api/geo/device/delete'], asyn
 
 // GET /api/geo/odps
 router.get(['/api/geo/odps', '/bot-proxy/api/geo/odps'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const database = await getDb();
   if (!database) {
     ctx.body = { success: false, error: 'Database tidak terhubung', odps: [] };
@@ -572,6 +587,7 @@ router.get(['/api/geo/odps', '/bot-proxy/api/geo/odps'], async ctx => {
 
 // POST /api/geo/odp
 router.post(['/api/geo/odp', '/bot-proxy/api/geo/odp'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const req = ctx.request.body || {};
   let odpId = String(req._id || '').trim().toUpperCase();
 
@@ -613,6 +629,7 @@ router.post(['/api/geo/odp', '/bot-proxy/api/geo/odp'], async ctx => {
 
 // POST /api/geo/odp/delete
 router.post(['/api/geo/odp/delete', '/bot-proxy/api/geo/odp/delete'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const req = ctx.request.body || {};
   const odpId = String(req._id || req.id || '').trim().toUpperCase();
   if (!odpId) {
@@ -632,6 +649,7 @@ router.post(['/api/geo/odp/delete', '/bot-proxy/api/geo/odp/delete'], async ctx 
 
 // GET /api/geo/devices (Untuk Leaflet Map di /peta)
 router.get(['/api/geo/devices', '/bot-proxy/api/geo/devices'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const database = await getDb();
   if (!database) {
     ctx.body = { success: false, error: 'Database tidak terhubung', mapped: [], unmapped: [] };
@@ -1161,6 +1179,7 @@ router.post(['/api/customer/logout', '/bot-proxy/api/customer/logout'], async ct
 
 // GET /api/config
 router.get(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_config'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const database = await getDb();
   const cfgsMap = {};
   if (database) {
@@ -1172,11 +1191,13 @@ router.get(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_conf
 
   ctx.body = {
     enabled: cfgsMap['agent.enabled'] || 'true',
-    token: cfgsMap['agent.telegram.botToken'] || '',
+    token: '',
+    token_configured: Boolean(cfgsMap['agent.telegram.botToken']),
     admin_id: cfgsMap['agent.telegram.adminChatId'] || '',
     brand_name: cfgsMap['agent.brand.name'] || 'ALIJAYA NET',
     brand_phone: cfgsMap['agent.brand.phone'] || '081947215703',
-    gemini_key: cfgsMap['agent.gemini.apiKey'] || '',
+    gemini_key: '',
+    gemini_key_configured: Boolean(cfgsMap['agent.gemini.apiKey']),
     wa_enabled: cfgsMap['agent.whatsapp.enabled'] || 'true',
     wa_admin_numbers: cfgsMap['agent.whatsapp.admin_numbers'] || cfgsMap['agent.brand.phone'] || '081947215703',
     otp_enabled: cfgsMap['agent.otp.enabled'] || 'true',
@@ -1186,6 +1207,7 @@ router.get(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_conf
 
 // POST /api/config
 router.post(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_config'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const req = ctx.request.body || {};
   const database = await getDb();
   if (!database) {
@@ -1207,7 +1229,7 @@ router.post(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_con
   };
 
   for (const [k, v] of Object.entries(keys)) {
-    if (v !== undefined) {
+    if (v !== undefined && !(['agent.telegram.botToken', 'agent.gemini.apiKey'].includes(k) && String(v).trim() === '')) {
       const valStr = JSON.stringify(String(v));
       await database.collection('config').updateOne(
         { _id: k },
@@ -1222,121 +1244,17 @@ router.post(['/api/bot_config', '/bot-proxy/api/config', '/bot-proxy/api/bot_con
 
 // GET /api/system/update_status
 router.get(['/api/system/update_status', '/bot-proxy/api/system/update_status'], async ctx => {
-  const { execSync } = require('child_process');
-  const repoDirs = ['/root/genieacs-multitab', '/opt/genieacs-multitab'];
-  let repoDir = repoDirs.find(d => fs.existsSync(path.join(d, '.git')));
-
-  if (!repoDir) {
-    repoDir = '/root/genieacs-multitab';
-    try {
-      execSync('git clone https://github.com/alijayanet/genieacs-multitab.git /root/genieacs-multitab', { timeout: 30000 });
-    } catch (e) {}
-  }
-
-  let localHash = '-', localDate = '-', localMsg = '';
-  let remoteHash = '-', remoteDate = '-', remoteMsg = '';
-  let commitsBehind = 0;
-  let hasUpdate = false;
-
-  try {
-    if (fs.existsSync(path.join(repoDir, '.git'))) {
-      localHash = execSync(`git -C "${repoDir}" rev-parse HEAD`, { timeout: 5000 }).toString().trim().slice(0, 7);
-      localDate = execSync(`git -C "${repoDir}" log -1 --pretty="%cd" --date=format:"%Y-%m-%d %H:%M"`, { timeout: 5000 }).toString().trim();
-      localMsg = execSync(`git -C "${repoDir}" log -1 --pretty="%s"`, { timeout: 5000 }).toString().trim();
-
-      try {
-        execSync(`git -C "${repoDir}" fetch origin main`, { timeout: 20000 });
-        remoteHash = execSync(`git -C "${repoDir}" rev-parse origin/main`, { timeout: 5000 }).toString().trim().slice(0, 7);
-        remoteDate = execSync(`git -C "${repoDir}" log -1 --pretty="%cd" --date=format:"%Y-%m-%d %H:%M" origin/main`, { timeout: 5000 }).toString().trim();
-        remoteMsg = execSync(`git -C "${repoDir}" log -1 --pretty="%s" origin/main`, { timeout: 5000 }).toString().trim();
-
-        const behindStr = execSync(`git -C "${repoDir}" rev-list --count HEAD..origin/main`, { timeout: 5000 }).toString().trim();
-        commitsBehind = parseInt(behindStr, 10) || 0;
-        hasUpdate = commitsBehind > 0;
-      } catch (eFetch) {
-        remoteHash = localHash;
-        remoteDate = localDate;
-        remoteMsg = localMsg;
-      }
-    }
-  } catch (err) {
-    console.error('[Update Check Error]:', err.message);
-  }
-
-  ctx.body = {
-    success: true,
-    has_update: hasUpdate,
-    local_commit: localHash,
-    local_date: localDate,
-    local_msg: localMsg,
-    remote_commit: remoteHash,
-    remote_date: remoteDate,
-    remote_msg: remoteMsg,
-    commits_behind: commitsBehind
-  };
+  if (!requireUiAuthentication(ctx)) return;
+  ctx.status = 410;
+  ctx.body = { success: false, disabled: true, message: 'Pembaruan otomatis dinonaktifkan. Gunakan proses deployment terverifikasi dari branch server-compat.' };
 });
 
-// POST /api/system/update_apply
 router.post(['/api/system/update_apply', '/bot-proxy/api/system/update_apply'], async ctx => {
-  const { execSync } = require('child_process');
-  const logs = [];
-  const log = (msg) => logs.push(msg);
-  const repoDirs = ['/root/genieacs-multitab', '/opt/genieacs-multitab'];
-  let repoDir = repoDirs.find(d => fs.existsSync(path.join(d, '.git'))) || '/root/genieacs-multitab';
-
-  try {
-    log('🔄 [1/4] Mengambil pembaruan terbaru dari GitHub (alijayanet/genieacs-multitab)...');
-    if (!fs.existsSync(path.join(repoDir, '.git'))) {
-      execSync(`git clone https://github.com/alijayanet/genieacs-multitab.git "${repoDir}"`, { timeout: 40000 });
-      log('✅ Repositori berhasil dikloning.');
-    } else {
-      execSync(`git -C "${repoDir}" fetch origin main`, { timeout: 25000 });
-      execSync(`git -C "${repoDir}" reset --hard origin/main`, { timeout: 10000 });
-      log('✅ Kode terbaru berhasil ditarik (git pull/reset).');
-    }
-
-    log('📦 [2/4] Menerapkan skrip upgrade instalasi otomatis...');
-    const installScript = path.join(repoDir, 'install.sh');
-    if (fs.existsSync(installScript)) {
-      execSync(`SKIP_UI_RESTART=1 bash "${installScript}" --upgrade`, { timeout: 120000 });
-      log('✅ All-in-One modul berhasil diperbarui.');
-    }
-
-    // Pastikan voice.html selalu terpasang di folder public
-    const voiceSrc = path.join(repoDir, 'files', 'public', 'voice.html');
-    if (fs.existsSync(voiceSrc)) {
-      for (const nodeDir of ['/usr/lib/node_modules/genieacs', '/usr/local/lib/node_modules/genieacs']) {
-        const targetPub = path.join(nodeDir, 'public');
-        if (fs.existsSync(targetPub)) {
-          fs.copyFileSync(voiceSrc, path.join(targetPub, 'voice.html'));
-          fs.chmodSync(path.join(targetPub, 'voice.html'), 0o644);
-          log('  ✓ voice.html (Voice AI Assistant) berhasil dipasang.');
-        }
-      }
-    }
-
-    log('🚀 [3/4] Merestart layanan GenieACS UI...');
-    setTimeout(() => {
-      try { execSync('systemctl restart genieacs-ui'); } catch (e) {}
-    }, 2000);
-
-    log('🎉 [4/4] Pembaruan selesai 100%!');
-    ctx.body = {
-      success: true,
-      message: 'Sistem All-in-One GenieACS berhasil diperbarui ke versi terbaru!',
-      logs: logs.join('\n')
-    };
-  } catch (err) {
-    log(`❌ Error pembaruan: ${err.message}`);
-    ctx.body = {
-      success: false,
-      error: err.message,
-      logs: logs.join('\n')
-    };
-  }
+  if (!requireUiAuthentication(ctx)) return;
+  ctx.status = 410;
+  ctx.body = { success: false, disabled: true, message: 'Endpoint update otomatis dinonaktifkan untuk mencegah reset ke origin/main dan eksekusi installer tanpa pemeriksaan.' };
 });
 
-// POST /api/logout
 router.post(['/api/logout', '/bot-proxy/api/logout'], async ctx => {
   ctx.cookies.set('genieacs-ui-jwt', null);
   ctx.cookies.set('agent_session', null);
@@ -1379,18 +1297,22 @@ async function proxyToWhatsApp(ctx, targetPath, method = 'GET', bodyData = null)
 }
 
 router.get(['/api/whatsapp/status', '/bot-proxy/api/whatsapp/status'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   await proxyToWhatsApp(ctx, '/status', 'GET');
 });
 
 router.get(['/api/whatsapp/lid_mappings', '/bot-proxy/api/whatsapp/lid_mappings'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   await proxyToWhatsApp(ctx, '/lid_mappings', 'GET');
 });
 
 router.post(['/api/whatsapp/logout', '/api/whatsapp/reset', '/bot-proxy/api/whatsapp/logout', '/bot-proxy/api/whatsapp/reset'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   await proxyToWhatsApp(ctx, '/logout', 'POST');
 });
 
 router.post(['/api/whatsapp/send', '/bot-proxy/api/whatsapp/send'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   await proxyToWhatsApp(ctx, '/send', 'POST', ctx.request.body);
 });
 
@@ -2134,6 +2056,7 @@ async function handleAgentCommand(reqBody) {
 
 // POST /api/upload-logo
 router.post(['/api/upload-logo', '/bot-proxy/api/upload-logo'], async ctx => {
+  if (!requireUiAuthentication(ctx)) return;
   const req = ctx.request.body || {};
   const pubDir = path.join(__dirname, 'public');
   const metaPath = path.join(pubDir, 'custom-logo.json');
