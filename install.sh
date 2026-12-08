@@ -421,7 +421,7 @@ upgrade_existing_server() {
 
     # 4. Patch bin/genieacs-ui
     log_info "Memodifikasi bin/genieacs-ui untuk mengaktifkan router port 3000..."
-    node "${FILES_DIR}/patch-ui.js" "${g_dir}"
+    node "${FILES_DIR}/patch-ui.js" "${g_dir}" --apply
 
     # 5. Pastikan dependensi Node.js di GenieACS tersedia
     log_info "Memeriksa dependensi pendukung (koa-router, mongodb)..."
