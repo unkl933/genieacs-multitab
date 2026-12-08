@@ -8,6 +8,7 @@ Type=simple
 User=genieacs
 Group=genieacs
 WorkingDirectory=/opt/genieacs-agent
+EnvironmentFile=/opt/genieacs/genieacs.env
 ExecStart=/usr/bin/node --experimental-global-webcrypto /opt/genieacs-agent/whatsapp-bot.mjs
 Restart=on-failure
 RestartSec=5
