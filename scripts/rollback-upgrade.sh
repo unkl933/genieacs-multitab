@@ -90,8 +90,8 @@ done < "$manifest"
 whatsapp_enabled_check="$(sed -n 's/^whatsapp_enabled=//p' "$state_file" | head -n1)"
 whatsapp_active_check="$(sed -n 's/^whatsapp_active=//p' "$state_file" | head -n1)"
 ui_active_check="$(sed -n 's/^ui_active=//p' "$state_file" | head -n1)"
-case "$whatsapp_enabled_check" in enabled|enabled-runtime|disabled|static|indirect|masked|"") ;; *) echo "Status WhatsApp tidak valid." >&2; exit 1 ;; esac
-case "$whatsapp_active_check" in active|inactive|failed|activating|deactivating|"") ;; *) echo "Status WhatsApp aktif tidak valid." >&2; exit 1 ;; esac
+case "$whatsapp_enabled_check" in enabled|enabled-runtime|disabled|static|indirect|masked|generated|transient|alias|linked|linked-runtime|not-found|"") ;; *) echo "Status WhatsApp tidak valid." >&2; exit 1 ;; esac
+case "$whatsapp_active_check" in active|inactive|failed|activating|deactivating|unknown|"") ;; *) echo "Status WhatsApp aktif tidak valid." >&2; exit 1 ;; esac
 case "$ui_active_check" in active|inactive|failed|activating|deactivating|"") ;; *) echo "Status UI tidak valid." >&2; exit 1 ;; esac
 [[ -s "$backup_dir/genieacs.archive.gz" ]] || {
   echo "Arsip MongoDB tidak ditemukan/kosong. Tidak ada perubahan." >&2; exit 1;
